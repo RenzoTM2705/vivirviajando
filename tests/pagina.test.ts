@@ -184,6 +184,10 @@ describe('compartir', () => {
       expect(calcular(abrir(e, true).leido, d, HOY)).toEqual(calcular(e, d, HOY))
     }
   })
+  it('una comisión borrada no vuelve al valor de ejemplo', () => {
+    const e = { ...PROPIO, modo: 'divisa' as const, comision: '' }
+    expect(abrir(e, true).leido.comision).toBe('')
+  })
   it.each(MODOS)('sin importes, no aparece ninguno en el enlace (%s)', (modo) => {
     const { ruta, hash, leido } = abrir({ ...PROPIO, modo }, false)
     for (const n of ['7,654', '7%2C654', '3210', '14', '1987', '876', '2345', '3.5', '543']) expect(ruta + hash).not.toContain(n)

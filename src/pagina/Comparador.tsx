@@ -99,24 +99,43 @@ function Anuncio({ texto }: { texto: string }) {
   return <p role="status" className="sr-only">{dicho}</p>
 }
 
+/** Lo escrito se conserva al pasar de una página a otra. Vive solo en la memoria de la pestaña. */
+let ultimo: { ruta: string; e: Estado } | null = null
+
+/** Lleva los datos escritos a la página de otro destino. */
+const llevar = (e: Estado, inicial: Partial<Estado>): Estado =>
+  inicial.destino ? aplicar(e, { modo: e.modo === 'divisa' ? 'explorar' : e.modo, ...inicial }) : aplicar(e, inicial)
+
 export function Comparador({ datos, hoyInicial, inicial = {}, children }: { datos: Datos; hoyInicial: string; inicial?: Partial<Estado>; children?: React.ReactNode }) {
-  const [e, setE] = useState<Estado>(() => aplicar(INICIAL, inicial))
+  const [primero] = useState<Estado>(() => aplicar(INICIAL, inicial))
+  const [e, setE] = useState(primero)
   const [hoy, setHoy] = useState(hoyInicial)
   // La página puede llevar horas generada: la fecha buena es la de ahora.
   useEffect(() => setHoy(fechaEnLima()), [])
   useEffect(() => {
     const abrir = () => {
       const compartido = leerEnlace(location.hash, inicial, datos)
-      if (!compartido) return
+      // Traiga lo que traiga, no se queda en la barra de direcciones ni en el historial.
+      if (location.hash.includes('=')) history.replaceState(history.state, '', location.pathname)
+      if (!compartido) return false
       setE(compartido)
-      // Si el enlace trae importes, no se quedan en la barra de direcciones ni en el historial.
-      history.replaceState(history.state, '', location.pathname)
+      return true
     }
-    abrir()
+    if (!abrir() && ultimo) setE(ultimo.ruta === location.pathname ? ultimo.e : llevar(ultimo.e, inicial))
+    // Un enlace a la página en la que ya se está no la recarga: se vuelve aquí a su destino.
+    const volver = (ev: MouseEvent) => {
+      const a = ev.target instanceof Element && ev.target.closest('a')
+      if (a && a.origin === location.origin && a.pathname === location.pathname) setE((x) => llevar(x, inicial))
+    }
     addEventListener('hashchange', abrir)
-    return () => removeEventListener('hashchange', abrir)
+    document.addEventListener('click', volver)
+    return () => {
+      removeEventListener('hashchange', abrir)
+      document.removeEventListener('click', volver)
+    }
   // Solo depende de la página, que no cambia mientras está abierta.
   }, [])
+  useEffect(() => { if (e !== primero) ultimo = { ruta: location.pathname, e } }, [e, primero])
   const cambiar = (c: Partial<Estado>) => setE((x) => aplicar(x, c))
 
   const v = useMemo(() => calcular(e, datos, hoy), [e, datos, hoy])
@@ -213,7 +232,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             </div>
             <Plegable titulo="Cambiar mis otros gastos" abierto={GRUPOS.some((g) => v.errores[g.id])}>
               <p className="mb-4 text-tenue">Partimos del gasto promedio en Lima según el INEI, adaptado a {e.perfil === 'pareja' ? 'una pareja' : 'una persona que vive sola'} y sin educación.</p>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4 max-[359px]:grid-cols-1">
                 {GRUPOS.map((g) => (
                   <CampoImporte key={g.id} id={g.id} rotulo={g.nombre} unidad="S/" valor={e.gastos[g.id]} error={v.errores[g.id]} sugerencia={miles(estimados[g.id])}
                     alCambiar={(t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } })} />
@@ -243,7 +262,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
           </section>
         )}
 
-        {children}
+        {!divisa && e.destino === inicial.destino && children}
 
         <section className="mt-12 grid gap-x-16 gap-y-8 text-tenue md:grid-cols-2 [&_h2]:text-tinta">
           <div>
@@ -256,7 +275,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
               {!divisa && alla && !pideAlla && !e.rentaAlla.trim() && alla.unidad === 'vivienda' && <li>El alquiler de {alla.ciudad} es: {alla.mide.charAt(0).toLowerCase() + alla.mide.slice(1)} ({mesYAnio(alla.fechaDato)}).</li>}
               {!divisa && destino.pais === 'USA' && <li>En Estados Unidos el seguro médico puede costar mucho más que lo que refleja «Salud».</li>}
               {divisa && <li>Bancos y plataformas aplican su propio cambio. Este sirve para comparar, no para operar.</li>}
-              <li>Tu sueldo no sale de este navegador ni se guarda.</li>
+              <li>Tu sueldo no sale de este navegador ni se guarda, salvo que lo incluyas al compartir.</li>
             </ul>
           </div>
           <div>
@@ -283,7 +302,7 @@ function Plegable({ titulo, abierto, children }: { titulo: string; abierto?: boo
     <details ref={ref} className="group mt-4 border-t border-linea pt-2">
       <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold hover:text-verde [&::-webkit-details-marker]:hidden">
         {titulo}
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0 transition-[rotate] group-open:rotate-180"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0 group-open:rotate-180"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </summary>
       <div className="pt-2 pb-3">{children}</div>
     </details>

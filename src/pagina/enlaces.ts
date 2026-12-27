@@ -30,7 +30,8 @@ export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boole
   else q.set('ver', e.moneda)
   if (e.modo === 'oferta') q.set('modo', 'oferta')
   if (conImportes) {
-    for (const c of USA[e.modo]) if (e[c].trim()) q.set(TEXTOS[c], e[c].trim())
+    // Un campo vacío solo se escribe si tiene un valor de ejemplo que lo sustituiría al abrir el enlace.
+    for (const c of USA[e.modo]) if (e[c].trim() || INICIAL[c]) q.set(TEXTOS[c], e[c].trim())
     if (e.modo === 'oferta') q.set('pagas', e.pagas)
     if (e.modo === 'divisa' && e.alquilerEnDivisa) q.set('alquiler-en-divisa', 'si')
     for (const { id } of GRUPOS) if (e.gastos[id].trim()) q.set(id, e.gastos[id].trim())

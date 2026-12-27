@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { enlaceDe } from './enlaces.ts'
 import { dibujar } from './imagen.ts'
 import type { Datos, Estado, Lado, Vista } from './modelo.ts'
-import { titularDe, titularSinImportes } from './titular.ts'
+import { preguntaDe, titularDe, titularSinImportes } from './titular.ts'
 
 export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   e: Estado
@@ -22,6 +22,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   useEffect(() => { setAviso(''); setUrl('') }, [e, con])
 
   const direccion = () => location.origin + enlaceDe(e, datos, con)
+  const conclusion = v.tipo === 'comparacion' && v.veredicto !== null
   const titulo = con ? titularDe(v, e, destino) : titularSinImportes(v, e, destino)
   const copiar = async () => {
     try {
@@ -34,7 +35,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   }
   const enviar = async () => {
     try {
-      await navigator.share({ title: titulo, url: direccion() })
+      await navigator.share({ title: con ? titulo : preguntaDe(e, destino), url: direccion() })
     } catch (x) {
       if (!(x instanceof DOMException && x.name === 'AbortError')) await copiar()
     }
@@ -44,7 +45,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
       const desde = lados[0]!.nombre
       const quien = e.perfil === 'pareja' ? 'Para una pareja' : 'Para una persona'
       const blob = await dibujar({
-        titulo, moneda, fuentes, web: location.host, lados: con ? lados : [],
+        titulo, moneda, fuentes: con || conclusion ? fuentes : [], web: location.host, lados: con ? lados : [], necesario: v.tipo === 'comparacion' && !conclusion,
         subtitulo: `${quien} que vive en ${desde === 'tu ciudad' ? 'Perú' : desde}`,
       })
       const a = document.createElement('a')
@@ -67,7 +68,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
       </label>
       <p className="mb-4 text-tenue">
         {con ? 'Quien reciba el enlace o la imagen verá tus importes.'
-          : `Se comparten ${e.modo === 'divisa' ? 'el lugar, el hogar y la moneda' : 'los lugares y el hogar'}${v.tipo === 'comparacion' && v.veredicto ? '; la imagen, también la conclusión' : ''}. Tu sueldo, no.`}
+          : `Tu sueldo no se comparte. El enlace lleva ${e.modo === 'divisa' ? 'el lugar, el hogar y la moneda en que cobras' : `los lugares, el hogar${e.modo === 'oferta' ? ', que tienes una oferta' : ''} y la moneda elegida`}.${conclusion ? ' La imagen muestra la conclusión, sin cifras.' : ''}`}
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={copiar} className="boton">Copiar enlace</button>

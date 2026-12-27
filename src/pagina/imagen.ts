@@ -8,6 +8,8 @@ export type Imagen = {
   /** Vacío si la persona no quiso incluir sus importes. */
   lados: Lado[]
   moneda: string
+  /** El sueldo del destino es el que haría falta, no una oferta. */
+  necesario: boolean
   fuentes: string[]
   web: string
 }
@@ -53,13 +55,13 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   c.fillText(i.web, LADO - M, 104)
   c.textAlign = 'left'
   const conCifras = i.lados.length > 0
-  const alto = conCifras ? 330 : LADO - 144 - M
+  const alto = conCifras ? 330 : i.fuentes.length ? 700 : LADO - 144 - M
   c.fillStyle = color('suave')
   c.beginPath()
   c.roundRect(M, 144, ANCHO, alto, 32)
   c.fill()
   c.fillStyle = color('tinta')
-  const y = parrafo(i.titulo, M + 48, conCifras ? 176 : 390, ANCHO - 96, conCifras ? 64 : 92, 700, conCifras ? 2 : 4, 1.12)
+  const y = parrafo(i.titulo, M + 48, conCifras ? 176 : i.fuentes.length ? 300 : 390, ANCHO - 96, conCifras ? 64 : 92, 700, conCifras ? 2 : 4, 1.12)
   c.fillStyle = color('tenue')
   parrafo(i.subtitulo, M + 48, y + 22, ANCHO - 96, 32, 400, 2)
 
@@ -69,11 +71,11 @@ export async function dibujar(i: Imagen): Promise<Blob> {
       const x = M + n * paso
       const ancho = paso - 32
       c.fillStyle = color('tenue')
-      let abajo = parrafo(`${l.queda.valor < 0 ? 'Faltan' : 'Queda'} en ${l.nombre}`, x, 506, ancho, 30, 400, 1)
+      parrafo(`${l.queda.valor < 0 ? 'Faltan' : 'Queda'} en ${l.nombre}`, x, 506, ancho, 30, 400, 1)
       c.fillStyle = color('tinta')
-      abajo = parrafo(aprox(Math.abs(l.queda.valor), i.moneda), x, abajo + 4, ancho, 54, 700, 1)
+      parrafo(aprox(Math.abs(l.queda.valor), i.moneda), x, 546, ancho, 54, 700, 1)
       c.fillStyle = color('tenue')
-      parrafo(`Sueldo ${aprox(l.neto, i.moneda)}, gastos ${aprox(l.total, i.moneda)}`, x, abajo + 6, ancho, 26, 400, 2)
+      parrafo(`${n === 1 && i.necesario ? 'Sueldo necesario' : 'Sueldo'} ${aprox(l.neto, i.moneda)}, gastos ${aprox(l.total, i.moneda)}`, x, 618, ancho, 24, 400, 2)
     })
     const maximo = Math.max(1, ...i.lados.flatMap((l) => [l.neto, l.total]))
     i.lados.forEach((l, n) => {
@@ -90,8 +92,8 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   c.fillStyle = color('tenue')
   if (conCifras) {
     fuente(22)
-    c.fillText('La barra oscura son los gastos; la clara, lo que queda. Estimación.', M, 900)
+    c.fillText(`Estimación con cifras redondeadas. Barra oscura: gastos.${i.lados.some((l) => l.queda.valor > 0) ? ' Barra clara: lo que queda.' : ''}`, M, 900)
     parrafo(i.fuentes.join('. '), M, 912, ANCHO, 18, 400, 6)
-  }
+  } else if (i.fuentes.length) parrafo(`Estimación. ${i.fuentes.join('. ')}`, M, 868, ANCHO, 20, 400, 7)
   return new Promise((si, no) => lienzo.toBlob((b) => (b ? si(b) : no(new Error('No se pudo crear la imagen'))), 'image/png'))
 }

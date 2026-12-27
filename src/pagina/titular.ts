@@ -25,8 +25,10 @@ export function titularDe(v: Vista, e: Estado, destino: string): string {
   }
 }
 
-/** Título que no permite deducir el sueldo: sin importes. */
-export function titularSinImportes(v: Vista, e: Estado, destino: string): string {
-  if (e.modo === 'divisa') return `¿Me alcanza cobrando en ${e.monedaCobro === 'USD' ? 'dólares' : 'euros'}?`
-  return v.tipo === 'comparacion' && v.veredicto ? titularDe(v, e, destino) : `¿Me conviene mudarme a ${destino}?`
-}
+/** La pregunta, sin nada de la respuesta. */
+export const preguntaDe = (e: Estado, destino: string) =>
+  e.modo === 'divisa' ? `¿Me alcanza cobrando en ${e.monedaCobro === 'USD' ? 'dólares' : 'euros'}?` : `¿Me conviene mudarme a ${destino}?`
+
+/** Título sin importes: la conclusión, si la hay, o la pregunta. */
+export const titularSinImportes = (v: Vista, e: Estado, destino: string) =>
+  v.tipo === 'comparacion' && v.veredicto ? titularDe(v, e, destino) : preguntaDe(e, destino)

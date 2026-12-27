@@ -18,3 +18,7 @@ Se corrigieron todos, con pruebas, salvo el tope asegurable trimestral y la esca
 Fase 3, revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 3 ALTOS, 5 MEDIOS y 9 BAJOS. Recalculó aparte las cifras y coincidieron. Se corrigieron todos y se repitieron las pruebas (120 unitarias, 23 en Chromium de escritorio y móvil emulado); las correcciones no pasaron por una segunda revisión.
 
 **Sin probar:** teléfono real, Firefox, Safari, lector de pantalla y renovación diaria del cambio en el hosting.
+
+Fase 4 y rediseño «Clara», revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 4 MEDIOS y 9 BAJOS; ningún importe se filtró sin marcar la casilla. Se corrigieron todos salvo que el logotipo, en la portada, no reinicia lo elegido. Se repitieron las pruebas (129 unitarias, 33 en Chromium); las correcciones no pasaron por una segunda revisión.
+
+**Sin probar:** menú de compartir real y vista previa en aplicaciones de chat, además de lo pendiente de la Fase 3.
