@@ -7,7 +7,7 @@
 - El origen es Perú y el destino, un país: ninguna ciudad de referencia, tampoco Lima. La persona escribe los dos alquileres. Se retiraron las ciudades, los distritos y sus fuentes (Zillow, Statistics Canada, Generalitat y BCRP).
 - Los gastos de partida son el promedio nacional del INEI, no el de Lima.
 - El dato principal es el sueldo neto; la calculadora peruana caduca al terminar cada año.
-- Sin base de datos. El sueldo no sale del navegador.
+- Sin base de datos. El sueldo no sale del navegador. El enlace no lleva importes salvo que se pida; la imagen los lleva siempre (pedido de Renzo, 2026-12-27).
 
 ## Por decidir
 - INEI: confirmar sus condiciones antes de publicar (`docs/LICENCIAS.md`).
