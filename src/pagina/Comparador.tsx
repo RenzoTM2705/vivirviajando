@@ -1,16 +1,20 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FUENTES } from '../datos/catalogo.ts'
 import { METROS } from '../motor/costo.ts'
 import { CampoImporte, Opciones } from './Campos.tsx'
 import { Formulario } from './Formulario.tsx'
+import { Compartir } from './Compartir.tsx'
+import { leerEnlace } from './enlaces.ts'
+import { atribucion, Fuente } from './Fuente.tsx'
 import { Gastos } from './Gastos.tsx'
 import {
-  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Falta, type Lado, type Modo, type MonedaVista, type Vista,
+  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
 } from './modelo.ts'
+import { CAJA, Cabecera } from './Marco.tsx'
 import { CalculadoraNeto } from './Neto.tsx'
 import { aprox, dinero, fechaEnLima, fechaLarga, mesYAnio, redondo, simbolo } from './numeros.ts'
+import { titularDe } from './titular.ts'
 
 const MONEDAS: readonly (readonly [MonedaVista, string])[] = [['PEN', 'S/'], ['USD', 'US$'], ['EUR', '€']]
 const MODOS: readonly (readonly [Modo, string])[] = [
@@ -23,21 +27,15 @@ const Rango = ({ i, m }: { i: { min: number; max: number }; m: string }) => (
 
 function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: string; titular: React.Ref<HTMLHeadingElement> }) {
   const m = e.moneda
-  let titulo: string
+  const titulo = titularDe(v, e, destino)
   let texto: React.ReactNode
   if (v.tipo === 'incompleto') {
-    const FALTA: Record<Falta, string> = {
-      neto: 'Escribe tu sueldo', netoDivisa: 'Escribe tu sueldo', rentaAqui: 'Escribe tu alquiler de hoy', rentaAlla: `Escribe el alquiler en ${destino}`, gastos: 'No queda ningún gasto que cubrir',
-    }
-    titulo = v.falta ? FALTA[v.falta] : 'Revisa lo que está marcado'
     texto = v.falta === 'gastos' ? `Con el alquiler de ${destino} y los demás gastos en cero no hay nada que comparar. Cambia alguno en «Ajusta el cálculo».`
       : v.falta?.startsWith('renta')
       ? 'Es el gasto que más cambia el resultado y no tenemos un dato reciente de ese lugar. Con ese dato calculamos lo demás.'
       : 'En cuanto esté, verás aquí el resultado.'
   } else if (v.tipo === 'divisa') {
     const nombre = e.monedaCobro === 'USD' ? 'el dólar' : 'el euro'
-    const q = v.aqui.queda
-    titulo = q.valor < 0 ? 'Ese sueldo no cubre tus gastos' : `Te quedarían ${aprox(q.valor, 'PEN')} al mes`
     texto = Number.isFinite(v.minimo.valor) ? (
       <>Tu sueldo cubre los gastos estimados mientras {nombre} valga al menos <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(2)}</strong>
         {v.minimo.max - v.minimo.min > 0.005 && Number.isFinite(v.minimo.max) && <>, entre {v.minimo.min.toFixed(2)} y {v.minimo.max.toFixed(2)} según el alquiler real</>}. Hoy vale {v.cambio.toFixed(2)}.
@@ -45,14 +43,6 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
     ) : <>El sueldo no llega ni para el alquiler, valga lo que valga {nombre}.</>
   } else {
     const donde = v.alla.nombre
-    titulo =
-      v.veredicto === 'mejor' ? `Vivirías mejor en ${donde}` :
-      v.veredicto === 'quiza-mejor' ? `Quizá vivas mejor en ${donde}` :
-      v.veredicto === 'quiza-peor' ? `Quizá vivas peor en ${donde}` :
-      v.veredicto === 'parecido' ? `Vivirías muy parecido en ${donde}` :
-      v.veredicto === 'peor' ? `Vivirías peor en ${donde}` :
-      v.veredicto === 'no-cubre' ? `Ese sueldo no cubre tus gastos en ${donde}` :
-      `Necesitas ${aprox(v.igual.valor, m)} al mes en ${donde}`
     const cifra = (
       <><strong className="num">{aprox(v.igual.valor, m)}</strong>{v.igualLocal.moneda !== m && <span className="num"> ({aprox(v.igualLocal.valor, v.igualLocal.moneda)})</span>} netos al mes, <Rango i={v.igual} m={m} /></>
     )
@@ -109,11 +99,24 @@ function Anuncio({ texto }: { texto: string }) {
   return <p role="status" className="sr-only">{dicho}</p>
 }
 
-export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: string }) {
-  const [e, setE] = useState<Estado>(INICIAL)
+export function Comparador({ datos, hoyInicial, inicial = {}, children }: { datos: Datos; hoyInicial: string; inicial?: Partial<Estado>; children?: React.ReactNode }) {
+  const [e, setE] = useState<Estado>(() => aplicar(INICIAL, inicial))
   const [hoy, setHoy] = useState(hoyInicial)
   // La página puede llevar horas generada: la fecha buena es la de ahora.
   useEffect(() => setHoy(fechaEnLima()), [])
+  useEffect(() => {
+    const abrir = () => {
+      const compartido = leerEnlace(location.hash, inicial, datos)
+      if (!compartido) return
+      setE(compartido)
+      // Si el enlace trae importes, no se quedan en la barra de direcciones ni en el historial.
+      history.replaceState(history.state, '', location.pathname)
+    }
+    abrir()
+    addEventListener('hashchange', abrir)
+    return () => removeEventListener('hashchange', abrir)
+  // Solo depende de la página, que no cambia mientras está abierta.
+  }, [])
   const cambiar = (c: Partial<Estado>) => setE((x) => aplicar(x, c))
 
   const v = useMemo(() => calcular(e, datos, hoy), [e, datos, hoy])
@@ -144,20 +147,22 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
   const visibles = new Set([!pideAqui && e.origen, !divisa && !pideAlla && e.destino, ...ciudades.map((c) => c.id)])
   const fuentes = [...new Map(datos.alquileres.filter((a) => visibles.has(a.id)).map((a) => [a.fuente + a.fechaDato, a])).values()]
 
+  // En la imagen solo salen los dos lugares comparados.
+  const citas = [
+    ...fuentes.filter((a) => [aqui, !divisa && alla].some((x) => x && x.fuente === a.fuente && x.fechaDato === a.fechaDato)).map((a) => atribucion(a.fuente, mesYAnio(a.fechaDato))),
+    atribucion('inei'), ...(divisa ? [] : [atribucion('bancoMundial')]), atribucion('frankfurter'),
+  ]
   const lados = v.tipo === 'comparacion' ? [v.aqui, v.alla] : v.tipo === 'divisa' ? [v.aqui] : []
 
   return (
     <>
-      <header className="border-b border-linea">
-        <div className="mx-auto flex min-h-16 max-w-290 items-center justify-between px-4 sm:px-8">
-          <p className="text-xl font-bold tracking-tight text-verde">me-mudo</p>
+      <Cabecera>
           {!divisa && (
             <Opciones nombre="moneda" leyenda="Moneda en la que se muestran los importes" opciones={MONEDAS} valor={e.moneda} alCambiar={(moneda) => cambiar({ moneda })}
               opcion="min-w-12 rounded-[10px] px-3 hover:bg-suave" activa="bg-verde! text-papel" />
           )}
-        </div>
-      </header>
-      <main className="mx-auto max-w-290 px-4 pb-14 sm:px-8">
+      </Cabecera>
+      <main className={`${CAJA} pb-14`}>
         <Opciones
           nombre="modo" leyenda="¿Qué quieres saber?" opciones={MODOS} valor={e.modo} alCambiar={(modo) => cambiar({ modo })}
           className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="border-b-3 border-transparent px-1 py-2.5 text-tenue hover:text-verde" activa="border-verde! text-tinta!"
@@ -196,6 +201,7 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
             )}
 
             {lados.length > 0 && <Gastos lados={lados} moneda={vista} />}
+            {lados.length > 0 && <Compartir {...{ e, v, datos, lados, moneda: vista, fuentes: citas }} destino={destino.nombre} />}
           </div>
 
           <section>
@@ -237,6 +243,8 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
           </section>
         )}
 
+        {children}
+
         <section className="mt-12 grid gap-x-16 gap-y-8 text-tenue md:grid-cols-2 [&_h2]:text-tinta">
           <div>
             <h2 className="mb-3">Lo que debes tener en cuenta</h2>
@@ -263,9 +271,6 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
           </div>
         </section>
       </main>
-      <footer className="border-t border-linea">
-        <p className="mx-auto max-w-290 px-4 py-6 text-tenue sm:px-8">me-mudo hace cuentas; no recomienda mudarse ni sustituye a un asesor.</p>
-      </footer>
     </>
   )
 }
@@ -283,11 +288,4 @@ function Plegable({ titulo, abierto, children }: { titulo: string; abierto?: boo
       <div className="pt-2 pb-3">{children}</div>
     </details>
   )
-}
-
-function Fuente({ f, fecha }: { f: string; fecha?: string }) {
-  const x = FUENTES[f as keyof typeof FUENTES]
-  // La licencia de Canadá pide la fecha dentro de su frase; en las demás va al final.
-  const texto = x.atribucion.includes('{fecha}') ? x.atribucion.replace('{fecha}', fecha ?? '') : [x.atribucion, fecha].filter(Boolean).join(', ')
-  return <a href={x.url} target="_blank" rel="noreferrer">{texto}<span className="sr-only"> (se abre en otra pestaña)</span></a>
 }

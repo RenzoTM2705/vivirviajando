@@ -1,0 +1,18 @@
+import type { Metadata } from 'next'
+
+/** Vercel da el dominio de producción; en local se usa el de desarrollo. */
+const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL
+export const SITIO = dominio ? `https://${dominio}` : 'http://localhost:3000'
+
+export function metadatos({ titulo, descripcion, ruta, portada = 'inicio' }: { titulo: string; descripcion: string; ruta: string; portada?: string }): Metadata {
+  return {
+    title: titulo,
+    description: descripcion,
+    alternates: { canonical: ruta },
+    openGraph: {
+      type: 'website', locale: 'es_PE', siteName: 'me-mudo', url: ruta, title: titulo, description: descripcion,
+      images: [{ url: `/og/${portada}.png`, width: 1200, height: 630, alt: titulo }],
+    },
+    twitter: { card: 'summary_large_image' },
+  }
+}

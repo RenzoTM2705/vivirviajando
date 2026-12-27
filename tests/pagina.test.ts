@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
-import { calcular, cambiar, explorar, gastosEstimados, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
+import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
 import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
@@ -161,5 +163,58 @@ describe('cambio del día', () => {
     expect(await cambioDelDia(respaldo, HOY)).toBe(respaldo)
     vi.stubGlobal('fetch', async () => new Response('<html>'))
     expect(await cambioDelDia(respaldo, HOY)).toBe(respaldo)
+  })
+})
+
+describe('compartir', () => {
+  const PROPIO: Estado = {
+    ...INICIAL, origen: 'lima/surco', perfil: 'pareja', moneda: 'EUR', neto: '7,654', oferta: '3210', pagas: '14', rentaAqui: '1987', rentaAlla: '876',
+    netoDivisa: '2345', comision: '3.5', monedaCobro: 'EUR', alquilerEnDivisa: true, gastos: { ...INICIAL.gastos, comida: '543', educacion: '0' },
+  }
+  const abrir = (e: Estado, con: boolean) => {
+    const [ruta, hash] = enlaceDe(e, d, con).split('#')
+    const inicial = e.modo === 'divisa' ? { modo: 'divisa' as const } : { destino: e.destino }
+    return { ruta, hash: hash!, leido: leerEnlace(`#${hash}`, inicial, d)! }
+  }
+  const MODOS = ['explorar', 'oferta', 'divisa'] as const
+
+  it.each(MODOS)('con importes, el enlace reproduce la misma cuenta (%s)', (modo) => {
+    for (const destino of modo === 'divisa' ? ['barcelona'] : ['miami', 'pais/MEX']) {
+      const e = { ...PROPIO, modo, destino }
+      expect(calcular(abrir(e, true).leido, d, HOY)).toEqual(calcular(e, d, HOY))
+    }
+  })
+  it.each(MODOS)('sin importes, no aparece ninguno en el enlace (%s)', (modo) => {
+    const { ruta, hash, leido } = abrir({ ...PROPIO, modo }, false)
+    for (const n of ['7,654', '7%2C654', '3210', '14', '1987', '876', '2345', '3.5', '543']) expect(ruta + hash).not.toContain(n)
+    expect(leido).toMatchObject({ origen: 'lima/surco', perfil: 'pareja', modo, neto: INICIAL.neto })
+  })
+  it('los importes van tras #, que no llega al servidor', () => {
+    expect(abrir({ ...PROPIO, modo: 'oferta' }, true).ruta).toBe('/lima-vs-barcelona')
+  })
+  it('ignora lo que no reconoce', () => {
+    expect(leerEnlace('', {}, d)).toBeNull()
+    expect(leerEnlace('#desde=marte&neto=5', {}, d)).toBeNull()
+    const e = leerEnlace(`#desde=otro&hogar=tribu&ver=BTC&pagas=99&neto=${'9'.repeat(50)}&comida=<b>`, {}, d)!
+    expect(e).toMatchObject({ origen: 'otro', perfil: 'sola', moneda: 'PEN', pagas: '12', neto: INICIAL.neto })
+    expect(calcular({ ...e, origen: 'lima/surco' }, d, HOY).errores.comida).toBeTruthy()
+  })
+  it('las rutas son únicas y legibles', () => {
+    const rutas = [...d.alquileres.filter((a) => a.pais !== 'PER').map((a) => a.id), ...d.paises.map((p) => `pais/${p.codigo}`)].map((x) => rutaDe(x, d))
+    expect(new Set(rutas).size).toBe(rutas.length)
+    for (const r of rutas) expect(r).toMatch(/^\/(lima-vs-|pais\/)[a-z0-9-]+$/)
+    expect(slug('República Dominicana')).toBe('republica-dominicana')
+  })
+  it('el título sin importes no lleva cifras', () => {
+    for (const modo of MODOS) {
+      for (const oferta of ['', '900', '2050', '9000']) {
+        const e = { ...INICIAL, modo, oferta }
+        expect(titularSinImportes(calcular(e, d, HOY), e, 'Barcelona')).not.toMatch(/\d/)
+      }
+    }
+    expect(titularDe(con({}), INICIAL, 'Barcelona')).toMatch(/\d/)
+  })
+  it('los grupos no chocan con los demás nombres del enlace', () => {
+    for (const { id } of GRUPOS) expect(['desde', 'hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas']).not.toContain(id)
   })
 })

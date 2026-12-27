@@ -80,6 +80,7 @@ Gestor de paquetes: **pnpm** (`pnpm add`, `pnpm dlx` en lugar de `npx`). No gene
 | Pruebas en navegador (después de la build) | `pnpm test:e2e` |
 | Leer las fuentes | `pnpm datos:actualizar` |
 | Comprobar los datos | `pnpm datos:verificar` |
+| Rehacer las imágenes para enlaces | `pnpm portadas` |
 | Ver casos resueltos | `pnpm ejemplos` |
 
 Todavía no hay lint: añadirlo requiere aprobar la dependencia (oxlint).

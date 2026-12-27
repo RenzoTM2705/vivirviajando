@@ -1,18 +1,16 @@
-import alquileres from '../../datos/alquileres.json'
-import cambio from '../../datos/cambio.json'
-import canasta from '../../datos/canasta-lima.json'
-import paises from '../../datos/paises.json'
-import type { Cambio } from '../datos/esquema.ts'
-import { cambioDelDia } from '../pagina/cambio-diario.ts'
+import { cargar, CIUDADES } from '../pagina/cargar.ts'
 import { Comparador } from '../pagina/Comparador.tsx'
-import { fechaEnLima } from '../pagina/numeros.ts'
-import type { Datos } from '../pagina/modelo.ts'
+import { Pie } from '../pagina/Marco.tsx'
+import { metadatos } from '../pagina/sitio.ts'
 
 export const revalidate = 86400
+export const metadata = metadatos({
+  titulo: '¿Me conviene mudarme? Compara tu sueldo con otra ciudad',
+  descripcion: 'Compara cuánto te queda de tu sueldo en Lima y en otra ciudad después del alquiler, la comida y lo demás, y cuánto tendrías que ganar para vivir igual.',
+  ruta: '/',
+})
 
 export default async function Inicio() {
-  const hoy = fechaEnLima()
-  // `pnpm datos:verificar` valida estos archivos con zod antes de publicarlos.
-  const datos = { alquileres, paises, canasta, cambio: await cambioDelDia(cambio as Cambio, hoy) } as Datos
-  return <Comparador datos={datos} hoyInicial={hoy} />
+  const { hoy, datos } = await cargar()
+  return <><Comparador datos={datos} hoyInicial={hoy} /><Pie ciudades={CIUDADES} /></>
 }

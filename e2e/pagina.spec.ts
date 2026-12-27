@@ -21,7 +21,7 @@ test('explorar: da un sueldo y permite cambiar de ciudad en la lista', async ({ 
   await expect(h1(page)).toContainText('en Miami')
   await expect(page.getByLabel('Te irías a')).toHaveValue('miami')
   await expect(h1(page)).toBeInViewport()
-  await expect(page.getByRole('status')).toContainText('Miami')
+  await expect(page.getByRole('status').first()).toContainText('Miami')
 })
 
 test('oferta: veredicto, moneda y sueldo insuficiente', async ({ page }) => {
@@ -80,6 +80,8 @@ test('gastos propios y bruto a neto', async ({ page }) => {
 
 test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
   test.skip(isMobile, 'teclado físico')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'me-mudo' })).toBeFocused()
   await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'US$', exact: true })).toBeChecked()
@@ -156,4 +158,70 @@ test('404 con vuelta al inicio', async ({ page }) => {
   await page.getByRole('link', { name: 'Comparar mi sueldo' }).click()
   await expect(h1(page)).toContainText('Barcelona')
   ;(page as unknown as { fallos: string[] }).fallos.length = 0
+})
+
+test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'permiso del portapapeles')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await elegir(page, 'Tengo una oferta')
+  await page.getByLabel('Te irías a').selectOption('miami')
+  await page.getByLabel('Vives en').selectOption('lima/surco')
+  await page.getByLabel('Sueldo neto al mes').fill('7654')
+  await page.getByLabel('Oferta neta al mes').fill('9000')
+  const titulo = await h1(page).textContent()
+  const copiar = async () => {
+    await page.getByRole('button', { name: 'Copiar enlace' }).click()
+    await expect(page.getByText('Enlace copiado.')).toBeVisible()
+    return page.evaluate(() => navigator.clipboard.readText())
+  }
+  const sin = await copiar()
+  expect(sin).toContain('/lima-vs-miami#')
+  expect(sin).not.toMatch(/7654|9000/)
+  await page.getByLabel('Incluir mi sueldo').check()
+  await expect(page.getByText('Enlace copiado.')).toHaveCount(0)
+  const con = await copiar()
+  await page.goto(con)
+  await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('7654')
+  await expect(page.getByLabel('Vives en')).toHaveValue('lima/surco')
+  await expect(h1(page)).toHaveText(titulo!)
+  expect(page.url()).not.toContain('7654')
+  await page.goto(sin)
+  await expect(page.getByLabel('Vives en')).toHaveValue('lima/surco')
+  await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('4,500')
+})
+
+test('compartir: guarda una imagen PNG', async ({ page }) => {
+  for (const con of [false, true]) {
+    if (con) await page.getByLabel('Incluir mi sueldo').check()
+    const baja = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Guardar imagen' }).click()
+    const archivo = await baja
+    expect(archivo.suggestedFilename()).toBe('me-mudo-lima-vs-barcelona.png')
+    await archivo.saveAs(test.info().outputPath(`imagen-${con}.png`))
+    await expect(page.getByText('Imagen guardada')).toBeVisible()
+  }
+})
+
+test('páginas para buscadores: título, dirección canónica, portada y contenido', async ({ page, request }) => {
+  test.setTimeout(40_000)
+  const mapa = await (await request.get('/sitemap.xml')).text()
+  const rutas = [...mapa.matchAll(/<loc>[^<]*?\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/')
+  expect(rutas).toHaveLength(38)
+  const titulos = new Set<string>()
+  for (const r of rutas) {
+    const res = await request.get(r)
+    expect(res.status(), r).toBe(200)
+    const html = await res.text()
+    titulos.add(/<title>(.*?)<\/title>/.exec(html)![1]!)
+    expect(html, r).toMatch(new RegExp(`rel="canonical" href="[^"]*${r === '/' ? '' : r}"`))
+    expect((await request.get(new URL(/property="og:image" content="([^"]+)"/.exec(html)![1]!).pathname)).status(), r).toBe(200)
+    expect(html.match(/<h1/g), r).toHaveLength(1)
+  }
+  expect(titulos.size).toBe(rutas.length)
+  expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml')
+  for (const r of ['/pais/mexico', '/lima-vs-nueva-york', '/cobro-en-dolares', '/metodologia']) {
+    await page.goto(r)
+    await expect(h1(page)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), r).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
 })
