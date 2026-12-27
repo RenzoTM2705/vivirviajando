@@ -7,12 +7,6 @@ export const FUENTES = {
     licencia: 'Uso libre, también comercial; se permite guardar los datos',
     atribucion: 'Tipos de cambio: Frankfurter (frankfurter.dev)',
   },
-  bcrp: {
-    nombre: 'Banco Central de Reserva del Perú',
-    url: 'https://estadisticas.bcrp.gob.pe/estadisticas/series/ayuda/condiciones-de-uso',
-    licencia: 'Reproducción permitida citando la fuente',
-    atribucion: 'Fuente: BCRP. Alquiler deducido por esta web a partir del precio de venta y el PER',
-  },
   bancoMundial: {
     nombre: 'Banco Mundial, ICP 2021 y WDI',
     url: 'https://datacatalog.worldbank.org/search/dataset/0066092/international-comparison-program-2021',
@@ -27,22 +21,6 @@ export const FUENTES = {
     atribucion: 'Fuente: INEI, Encuesta Nacional de Hogares 2025',
   },
 } as const
-
-/** [nombre, id, serie de precio de venta en US$/m², serie de PER] */
-export const DISTRITOS_LIMA = [
-  ['Barranco', 'barranco', 'PD37957PQ', 'PD41940PQ'],
-  ['Jesús María', 'jesus-maria', 'PD17464PQ', 'PD41941PQ'],
-  ['La Molina', 'la-molina', 'PD17459PQ', 'PD41942PQ'],
-  ['Lince', 'lince', 'PD17465PQ', 'PD41943PQ'],
-  ['Magdalena', 'magdalena', 'PD17466PQ', 'PD41944PQ'],
-  ['Miraflores', 'miraflores', 'PD17460PQ', 'PD41945PQ'],
-  ['Pueblo Libre', 'pueblo-libre', 'PD17467PQ', 'PD41946PQ'],
-  ['San Borja', 'san-borja', 'PD17461PQ', 'PD41947PQ'],
-  ['San Isidro', 'san-isidro', 'PD17462PQ', 'PD41948PQ'],
-  ['San Miguel', 'san-miguel', 'PD17468PQ', 'PD41949PQ'],
-  ['Surco', 'surco', 'PD17463PQ', 'PD41950PQ'],
-  ['Surquillo', 'surquillo', 'PD37958PQ', 'PD41951PQ'],
-] as const
 
 export const SERIES_ICP: Record<Rubro, string> = {
   alimentos: '1101000',

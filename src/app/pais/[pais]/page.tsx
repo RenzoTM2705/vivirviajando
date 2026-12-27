@@ -33,7 +33,7 @@ export default async function EnPais(props: Props) {
   return (
     <>
       <Comparador datos={datos} hoyInicial={hoy} inicial={{ destino }}>
-        <Precios destino={destino} nombre={nombre} datos={datos} hoy={hoy} />
+        <Precios destino={destino} nombre={nombre} datos={datos} />
       </Comparador>
       <Pie />
     </>

@@ -83,7 +83,7 @@ export async function dibujar(i: Imagen): Promise<Blob> {
       const arriba = 720 + n * 84
       c.fillStyle = color('tenue')
       fuente(24)
-      c.fillText(l.nombre === 'tu ciudad' ? 'Tu ciudad' : l.nombre, M, arriba)
+      c.fillText(l.nombre, M, arriba)
       c.fillStyle = color('suave')
       c.fillRect(M, arriba + 14, (l.neto / maximo) * ANCHO, 26)
       c.fillStyle = color(n === 0 && i.lados.length > 1 ? 'medio' : 'verde')

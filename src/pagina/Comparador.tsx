@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { METROS } from '../motor/costo.ts'
 import { Opciones } from './Campos.tsx'
 import { Formulario } from './Formulario.tsx'
 import { Compartir } from './Compartir.tsx'
@@ -10,19 +9,18 @@ import { atribucion, Fuente } from './Fuente.tsx'
 import { Gastos } from './Gastos.tsx'
 import { MisGastos } from './MisGastos.tsx'
 import {
-  alquilerEstimado, calcular, cambiar as aplicar, estimadosAlla, gastosEstimados, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
+  calcular, cambiar as aplicar, estimadosAlla, gastosEstimados, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
 } from './modelo.ts'
 import { CAJA, Cabecera } from './Marco.tsx'
 import { useTransicion } from './movimiento.ts'
 import { CalculadoraNeto } from './Neto.tsx'
-import { dinero, fechaEnLima, fechaLarga, mesYAnio, simbolo } from './numeros.ts'
+import { dinero, fechaEnLima, fechaLarga, simbolo } from './numeros.ts'
 import { titularDe } from './titular.ts'
 
 const MONEDAS: readonly (readonly [MonedaVista, string])[] = [['PEN', 'S/'], ['USD', 'US$'], ['EUR', '€']]
 const MODOS: readonly (readonly [Modo, string])[] = [
   ['explorar', 'Cuánto necesito'], ['oferta', 'Tengo una oferta'], ['divisa', 'Cobro en US$ o €'],
 ]
-const miles = (n: number | null) => (n === null ? undefined : Math.round(n).toLocaleString('en-US'))
 const Rango = ({ i, m, mayuscula }: { i: { min: number; max: number }; m: string; mayuscula?: boolean }) => (
   <>{mayuscula ? 'Entre' : 'entre'} <span className="num">{dinero(i.min, m)}</span> y <span className="num">{dinero(i.max, m)}</span></>
 )
@@ -35,10 +33,8 @@ function Respuesta({ v, e, destino }: { v: Vista; e: Estado; destino: string }) 
     texto = v.falta === 'gastos' ? 'Todos los gastos están en cero.' : v.falta ? 'Con ese dato calculamos el resto.' : null
   } else if (v.tipo === 'divisa') {
     const nombre = e.monedaCobro === 'USD' ? 'El dólar' : 'El euro'
-    texto = Number.isFinite(v.minimo.valor) ? (
-      <>{nombre} está a <strong className="num">S/&nbsp;{v.cambio.toFixed(3)}</strong>.{v.minimo.valor > 0 && <> Te alcanza si no baja de <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(3)}</strong></>}
-        {v.minimo.max - v.minimo.min > 0.0005 && Number.isFinite(v.minimo.max) && <> (entre {v.minimo.min.toFixed(3)} y {v.minimo.max.toFixed(3)} según tu alquiler)</>}{v.minimo.valor > 0 && '.'}
-        {v.minimo.max === Infinity && ' Con un alquiler más alto podría no alcanzar.'}</>
+    texto = Number.isFinite(v.minimo) ? (
+      <>{nombre} está a <strong className="num">S/&nbsp;{v.cambio.toFixed(3)}</strong>.{v.minimo > 0 && <> Te alcanza si no baja de <strong className="num">S/&nbsp;{v.minimo.toFixed(3)}</strong>.</>}</>
     ) : <>No cubre ni lo que pagas en {e.monedaCobro === 'USD' ? 'dólares' : 'euros'}.</>
   } else {
     texto = (
@@ -131,7 +127,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
   useEffect(() => setHoy(fechaEnLima()), [])
   useEffect(() => {
     const abrir = () => {
-      const compartido = leerEnlace(location.hash, inicial, datos)
+      const compartido = leerEnlace(location.hash, inicial)
       // Traiga lo que traiga, no se queda en la barra de direcciones ni en el historial.
       if (location.hash.includes('=')) history.replaceState(history.state, '', location.pathname)
       if (!compartido) return false
@@ -155,29 +151,19 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
   useEffect(() => { if (e !== primero) ultimo = { ruta: location.pathname, e } }, [e, primero])
   const cambiar = (c: Partial<Estado>) => setE((x) => aplicar(x, c))
 
-  const v = useMemo(() => calcular(e, datos, hoy), [e, datos, hoy])
+  const v = useMemo(() => calcular(e, datos), [e, datos])
   const estimados = gastosEstimados(datos, e.perfil)
 
-  const aqui = datos.alquileres.find((a) => a.id === e.origen)
   const pais = datos.paises.find((p) => `pais/${p.codigo}` === e.destino)!
   const destino = { nombre: pais.nombre, moneda: pais.moneda, pais: pais.codigo }
-  const sugeridoAqui = alquilerEstimado(e.origen, e.perfil, datos, hoy)
-  const pideAqui = sugeridoAqui === null
   const divisa = e.modo === 'divisa'
   const enDivisa = e.alquilerEnDivisa || e.fijos.some((x) => x.moneda === e.monedaCobro && x.monto.trim())
-  const vencidas = new Set(datos.alquileres.filter((a) => alquilerEstimado(a.id, e.perfil, datos, hoy) === null).map((a) => a.id))
   const resultado = useRef<HTMLDivElement>(null)
-  useTransicion(resultado, [e.modo, e.origen, e.perfil, e.destino, e.moneda, e.monedaCobro].join())
+  useTransicion(resultado, [e.modo, e.perfil, e.destino, e.moneda, e.monedaCobro].join())
   const vista = divisa ? 'PEN' : e.moneda
   const { USD, EUR } = datos.cambio.tasas
   const fechaDe = (f: string) => fechaLarga(f > hoy ? hoy : f)
-  // Con el alquiler escrito por la persona, el estimado no interviene y no se cita.
-  const usaAqui = !pideAqui && !e.rentaAqui.trim()
-  const fuentes = usaAqui && aqui ? [aqui] : []
-  const citas = [
-    ...fuentes.map((a) => atribucion(a.fuente, mesYAnio(a.fechaDato))),
-    atribucion('inei'), ...(divisa ? [] : [atribucion('bancoMundial')]), atribucion('frankfurter'),
-  ]
+  const citas = [atribucion('inei'), ...(divisa ? [] : [atribucion('bancoMundial')]), atribucion('frankfurter')]
   const lados = v.tipo === 'comparacion' ? [v.aqui, v.alla] : v.tipo === 'divisa' ? [v.aqui] : []
 
   return (
@@ -194,7 +180,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
           className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="px-1 pt-2.5 pb-3 text-tenue transition-colors hover:text-verde after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:scale-x-0 after:bg-verde motion-safe:after:transition-transform motion-safe:after:duration-300 forced-colors:after:bg-[Highlight]" activa="text-tinta! after:scale-x-100"
         />
         <div className="grid grid-cols-1 gap-x-10 gap-y-9 lg:gap-x-14 md:grid-cols-[320px_minmax(0,1fr)] md:grid-rows-[auto_1fr] lg:grid-cols-[368px_minmax(0,1fr)]">
-          <Formulario {...{ e, datos, errores: v.errores, cambiar, destino, vencidas }} sugeridoAqui={miles(sugeridoAqui)} />
+          <Formulario {...{ e, datos, errores: v.errores, cambiar, destino }} />
 
           <div className="space-y-9 md:row-span-2">
             <div className="entra rounded-2xl bg-suave px-5 py-6 [--espera:70ms] sm:px-8 sm:py-7.5">
@@ -242,8 +228,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <ul className="list-disc space-y-2 pl-5">
               <li>No incluye agua, luz, gas, visados, vuelos ni mudanza.</li>
               <li>Son estimaciones, sin decimales: alguna suma puede variar en 1 o 2.</li>
-              {aqui && !pideAqui && !e.rentaAqui.trim() && <li>El alquiler de {aqui.zona ?? aqui.ciudad} es para un departamento de {METROS[e.perfil]}&nbsp;m², deducido de los precios de venta.</li>}
-              {!divisa && <li>Lo estimado para allá es un promedio del país: cada ciudad cambia.</li>}
+              <li>Lo estimado es un promedio {divisa ? 'de Perú' : 'de cada país'}: cada ciudad cambia.</li>
               {!divisa && destino.pais === 'USA' && <li>En Estados Unidos el seguro médico puede costar mucho más que lo que refleja «Salud».</li>}
               {divisa && <li>Tu banco aplicará otro cambio.</li>}
               <li>Tu sueldo no sale de este navegador, salvo que lo incluyas al compartir.</li>
@@ -253,7 +238,6 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <h2 className="mb-3">De dónde salen los números</h2>
             <p>1 US$ = S/&nbsp;{(1 / USD!.valor).toFixed(3)}, al {fechaDe(USD!.fechaDato)}, y 1 € = S/&nbsp;{(1 / EUR!.valor).toFixed(3)}, al {fechaDe(EUR!.fechaDato)}.</p>
             <ul className="mt-2 space-y-1.5 text-[15px]">
-              {fuentes.map((a) => <li key={a.id}><Fuente f={a.fuente} fecha={mesYAnio(a.fechaDato)} />.</li>)}
               <li><Fuente f="inei" />.</li>
               {!divisa && <li><Fuente f="bancoMundial" />.</li>}
               <li><Fuente f="frankfurter" />.</li>

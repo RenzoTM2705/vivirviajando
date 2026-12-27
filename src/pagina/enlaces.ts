@@ -1,5 +1,4 @@
 /** Rutas de la web y enlace para compartir. El sueldo solo viaja si la persona lo pide, y siempre tras `#`, que no llega al servidor. */
-import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import { cambiar, GRUPOS, INICIAL, MAX_FIJOS, type Datos, type Estado, type MonedaVista } from './modelo.ts'
 import { slug } from './slug.ts'
 
@@ -23,9 +22,9 @@ const USA: Record<Estado['modo'], readonly CampoTexto[]> = {
   divisa: ['netoDivisa', 'comision', 'rentaAqui'],
 }
 
-/** Ruta con los datos de la comparación. Sin `conImportes` lleva solo lugar, hogar, situación y moneda. */
+/** Ruta con los datos de la comparación. Sin `conImportes` lleva solo destino, hogar, situación y moneda. */
 export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boolean): string {
-  const q = new URLSearchParams({ desde: e.origen, hogar: e.perfil })
+  const q = new URLSearchParams({ hogar: e.perfil })
   if (e.modo === 'divisa') q.set('cobra', e.monedaCobro)
   else q.set('ver', e.moneda)
   if (e.modo === 'oferta') q.set('modo', 'oferta')
@@ -44,16 +43,16 @@ export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boole
 }
 
 /** Lee lo que venga tras `#`. Lo desconocido o demasiado largo se ignora. */
-export function leerEnlace(hash: string, inicial: Partial<Estado>, d: Datos): Estado | null {
+export function leerEnlace(hash: string, inicial: Partial<Estado>): Estado | null {
   const q = new URLSearchParams(hash.replace(/^#/, ''))
   const una = <T extends string>(clave: string, validas: readonly T[]) => validas.find((v) => v === q.get(clave))
   const texto = (clave: string) => {
     const v = q.get(clave)
     return v !== null && v.length <= 16 ? v : undefined
   }
-  const origen = una('desde', ['otro', ...d.alquileres.filter((a) => a.pais === 'PER').map((a) => a.id), ...DISTRITOS_SIN_ALQUILER.map((x) => x.id)])
-  if (!origen) return null
-  const e: Estado = { ...cambiar(INICIAL, inicial), origen }
+  // Todos los enlaces compartidos llevan el hogar.
+  if (!q.has('hogar')) return null
+  const e: Estado = { ...cambiar(INICIAL, inicial) }
   e.perfil = una('hogar', ['sola', 'pareja']) ?? e.perfil
   e.moneda = una('ver', ['PEN', 'USD', 'EUR']) ?? e.moneda
   e.monedaCobro = una('cobra', ['USD', 'EUR']) ?? e.monedaCobro

@@ -1,20 +1,17 @@
 import { guardar, leer } from './almacen.ts'
 import { PAISES } from './catalogo.ts'
-import type { Alquiler, Cambio, Pais, Pendientes } from './esquema.ts'
+import type { Cambio, Pais, Pendientes } from './esquema.ts'
 import { obtenerPaises } from './fuentes/banco-mundial.ts'
-import { obtenerLima } from './fuentes/bcrp.ts'
 import { obtenerCambio } from './fuentes/cambio.ts'
-import { confirmado, problemaPais, rechazoAlquiler, rechazoPais, rechazoTasa, type Rechazo } from './proteccion.ts'
+import { confirmado, problemaPais, rechazoPais, rechazoTasa, type Rechazo } from './proteccion.ts'
 
 type AlFallar = (id: string, e: unknown) => void
 export type Obtenedores = {
-  alquileres: Record<string, (hoy: string, alFallar: AlFallar) => Promise<Alquiler[]>>
   paises: (hoy: string, alFallar: AlFallar) => Promise<Pais[]>
   cambio: (monedas: readonly string[]) => Promise<Cambio['tasas']>
 }
 
 export const REALES: Obtenedores = {
-  alquileres: { bcrp: obtenerLima },
   paises: obtenerPaises,
   cambio: obtenerCambio,
 }
@@ -62,16 +59,14 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
     }
   }
 
-  const [previosA, previosP, previoC, previosPend] = await Promise.all([
-    leer(carpeta, 'alquileres.json'),
+  const [previosP, previoC, previosPend] = await Promise.all([
     leer(carpeta, 'paises.json'),
     leer(carpeta, 'cambio.json'),
     leer(carpeta, 'pendientes.json'),
   ])
   const monedas = [...new Set(['USD', 'EUR', ...Object.values(PAISES).map(([, m]) => m)])].filter((m) => m !== 'PEN')
 
-  const [grupos, paises, nuevasTasas] = await Promise.all([
-    Promise.all(Object.entries(de.alquileres).map(([id, f]) => aislado(id, () => f(hoy, alFallar)))),
+  const [paises, nuevasTasas] = await Promise.all([
     aislado('bancoMundial', () => de.paises(hoy, alFallar)),
     aislado('frankfurter', () => de.cambio(monedas)),
   ])
@@ -97,12 +92,6 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
     return false
   }
 
-  const alquileres = new Map((previosA ?? []).map((a) => [a.id, a]))
-  for (const nuevo of grupos.flatMap((g) => g ?? [])) {
-    const previo = alquileres.get(nuevo.id)
-    if (admite(nuevo.id, nuevo, previo?.valor, rechazoAlquiler(nuevo, previo, hoy))) alquileres.set(nuevo.id, nuevo)
-  }
-
   const tasas = { ...previoC?.tasas }
   if (nuevasTasas) {
     for (const m of monedas) {
@@ -115,9 +104,6 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
   const guardadosP = paises ? combinarPaises(previosP ?? [], paises, tasas, alFallar) : (previosP ?? [])
 
   const orden = (a: string, b: string) => (a < b ? -1 : 1)
-  if (alquileres.size > 0) {
-    await guardar(carpeta, 'alquileres.json', [...alquileres.values()].sort((a, b) => orden(a.id, b.id)))
-  }
   if (guardadosP.length > 0) {
     await guardar(carpeta, 'paises.json', [...guardadosP].sort((a, b) => orden(a.codigo, b.codigo)))
   }

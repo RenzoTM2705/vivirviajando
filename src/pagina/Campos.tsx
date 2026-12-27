@@ -2,13 +2,12 @@ import type { ReactNode } from 'react'
 
 type Base = { id: string; rotulo: ReactNode; className?: string }
 
-export function CampoImporte({ id, rotulo, className, unidad, valor, alCambiar, error, ayuda, sugerencia }: Base & {
+export function CampoImporte({ id, rotulo, className, unidad, valor, alCambiar, error, ayuda }: Base & {
   unidad: string
   valor: string
   alCambiar: (v: string) => void
   error?: string
   ayuda?: ReactNode
-  sugerencia?: string
 }) {
   const notas = [error && `${id}-error`, ayuda && `${id}-ayuda`].filter(Boolean).join(' ')
   return (
@@ -17,7 +16,7 @@ export function CampoImporte({ id, rotulo, className, unidad, valor, alCambiar, 
       <div className="control flex items-center gap-2 px-3">
         <span aria-hidden="true" className="text-tenue">{unidad}</span>
         <input
-          id={id} type="text" inputMode="decimal" autoComplete="off" maxLength={16} value={valor} placeholder={sugerencia}
+          id={id} type="text" inputMode="decimal" autoComplete="off" maxLength={16} value={valor}
           onChange={(e) => alCambiar(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={notas || undefined}
           className="h-full w-full min-w-0 bg-transparent outline-none"
         />

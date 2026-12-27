@@ -1,8 +1,7 @@
 import { PAISES } from './catalogo.ts'
-import type { Alquiler, Cambio, Pais, Pendientes } from './esquema.ts'
+import type { Cambio, Pais, Pendientes } from './esquema.ts'
 import { RUBROS } from './rubros.ts'
 
-export const DIAS_VIGENCIA_ALQUILER = 548 // 18 meses
 const DIA = 86_400_000
 
 export const diasEntre = (desde: string, hasta: string) =>
@@ -10,15 +9,6 @@ export const diasEntre = (desde: string, hasta: string) =>
 
 const cambioRelativo = (nuevo: number, previo: number) => Math.abs(nuevo / previo - 1)
 const porcentaje = (n: number) => `${(n * 100).toFixed(1)} %`
-
-export const alquilerVigente = (a: Pick<Alquiler, 'fechaDato'>, hoy: string) =>
-  diasEntre(a.fechaDato, hoy) <= DIAS_VIGENCIA_ALQUILER
-
-/** La confianza baja con la edad del dato, sin que nadie tenga que editarlo. */
-export function confianza(a: Pick<Alquiler, 'fechaDato' | 'confianzaBase'>, hoy: string) {
-  if (a.confianzaBase === 'baja') return 'baja'
-  return a.confianzaBase === 'alta' && diasEntre(a.fechaDato, hoy) <= 365 ? 'alta' : 'media'
-}
 
 /** `salto`: el dato es anómalo solo por tamaño, y otra lectura posterior puede confirmarlo. */
 export type Rechazo = { motivo: string; salto: boolean }
@@ -44,31 +34,6 @@ export function confirmado(
     diasEntre(pendiente.fechaConsulta, hoy) >= 20 &&
     cambioRelativo(nuevo.valor, pendiente.valor) <= 0.1
   )
-}
-
-/** Límites absolutos: descartan cambios de unidad aunque no haya un valor previo. */
-const LIMITES = { m2: [2, 100], vivienda: [100, 15_000] } as const
-
-/** Lima se publica en dólares; el resto, en la moneda de su país. */
-const monedaEsperada = (a: Alquiler) => (a.unidad === 'm2' ? 'USD' : PAISES[a.pais]?.[1])
-
-export function problemaAlquiler(a: Alquiler, hoy: string): string | null {
-  if (a.moneda !== monedaEsperada(a)) return `moneda inesperada (${a.moneda})`
-  const [min, max] = LIMITES[a.unidad]
-  if (a.valor < min || a.valor > max) return `importe imposible (${a.valor})`
-  if (diasEntre(a.fechaDato, hoy) < 0) return `fecha futura (${a.fechaDato})`
-  return null
-}
-
-export function rechazoAlquiler(nuevo: Alquiler, previo: Alquiler | undefined, hoy: string): Rechazo | null {
-  const problema = problemaAlquiler(nuevo, hoy)
-  if (problema) return no(problema)
-  if (!alquilerVigente(nuevo, hoy)) return no(`dato vencido (${nuevo.fechaDato})`)
-  if (!previo) return null
-  if (nuevo.moneda !== previo.moneda || nuevo.unidad !== previo.unidad) return no('cambió la moneda o la unidad')
-  if (nuevo.fechaDato < previo.fechaDato) return no(`más antiguo que el guardado (${previo.fechaDato})`)
-  const salto = cambioRelativo(nuevo.valor, previo.valor)
-  return salto > 0.25 ? no(`salto del ${porcentaje(salto)}`, true) : null
 }
 
 type Tasa = Cambio['tasas'][string]

@@ -2,7 +2,9 @@
 
 > Nombre: **VivirViajando** (antes, me-mudo). Fecha: 2026-12-26. Estado: Fase 0 aprobada.
 >
-> **Cambio del 2026-12-26:** el destino es solo el país y la persona escribe el alquiler de allá. Lo que este documento dice de las ciudades del extranjero y de sus fuentes ya no se aplica.
+> **Cambio del 2026-12-26:** se compara Perú con otro país, sin ciudades ni distritos, y la persona escribe los dos alquileres. Lo que este documento dice de Lima, de las demás ciudades y de sus fuentes (BCRP incluido) ya no se aplica.
+>
+> Gasto por persona al mes en Perú, 2025, en soles (INEI, cuadro I.11, total nacional): alimentos 228, restaurantes 102, salud 67, transporte 62, otros 35, educación 34, comunicaciones 27, muebles 27, ropa 26, ocio 25, alcohol y tabaco 1; vivienda 176; total 809. Personas por hogar: 3,2, deducido del mismo informe (4,1 en hogares pobres, 25,7 % de la población, y 3,0 en los demás).
 
 ## 1. Qué responde la página
 

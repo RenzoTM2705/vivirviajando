@@ -1,0 +1,23 @@
+{
+  "ambito": "Perú",
+  "moneda": "PEN",
+  "anio": 2025,
+  "unidad": "por persona al mes",
+  "total": 809,
+  "vivienda": 176,
+  "rubros": {
+    "alimentos": 228,
+    "alcoholTabaco": 1,
+    "ropa": 26,
+    "muebles": 27,
+    "salud": 67,
+    "transporte": 62,
+    "comunicaciones": 27,
+    "ocio": 25,
+    "educacion": 34,
+    "restaurantes": 102,
+    "otros": 35
+  },
+  "fuente": "inei",
+  "nota": "Promedio nacional por persona de todos los hogares, incluidos los que tienen hijos. No equivale al gasto de una persona que vive sola. Los rubros suman S/ 1 más que el total por el redondeo del INEI."
+}
