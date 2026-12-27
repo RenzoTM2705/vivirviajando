@@ -2,6 +2,8 @@
 
 **¿Me conviene mudarme?** Parte de tu sueldo en Perú y estima cuánto tendrías que ganar en otro país para vivir igual, o cuánto te queda si cobras en dólares o euros sin moverte.
 
+**[Pruébalo en vivirviajando.vercel.app](https://vivirviajando.vercel.app)**
+
 ![Comparación entre Perú y España](docs/captura.png)
 
 - De Perú a 28 países, sin elegir ciudades. Los alquileres los pones tú; los demás gastos se estiman con promedios nacionales y puedes escribir los tuyos o marcarlos como fijos.

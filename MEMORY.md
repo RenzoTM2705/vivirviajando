@@ -15,4 +15,5 @@
 - Añadir oxlint, no incluido en las dependencias aprobadas.
 
 ## Estado
-- Las cinco fases están hechas; publicación aprobada el 2026-12-27.
+- Publicado el 2026-12-27 en https://vivirviajando.vercel.app.
+- En el dibujo de la imagen solo se carga la letra propia: la de reserva de Next es Arial y, donde no existe (Android, Linux), `document.fonts.load` falla.
