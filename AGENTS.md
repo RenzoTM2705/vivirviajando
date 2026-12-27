@@ -77,6 +77,7 @@ Gestor de paquetes: **pnpm** (`pnpm add`, `pnpm dlx` en lugar de `npx`). No gene
 | Tests | `pnpm test` |
 | Leer las fuentes | `pnpm datos:actualizar` |
 | Comprobar los datos | `pnpm datos:verificar` |
+| Ver casos resueltos | `pnpm ejemplos` |
 
 Todavía no hay desarrollo, build ni lint: llegan con la página.
 
