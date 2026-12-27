@@ -20,6 +20,8 @@ test('explorar: da un sueldo y permite cambiar de ciudad en la lista', async ({ 
   await page.getByRole('button', { name: /^Miami/ }).click()
   await expect(h1(page)).toContainText('en Miami')
   await expect(page.getByLabel('Te irías a')).toHaveValue('miami')
+  await expect(h1(page)).toBeInViewport()
+  await expect(page.getByRole('status')).toContainText('Miami')
 })
 
 test('oferta: veredicto, moneda y sueldo insuficiente', async ({ page }) => {
@@ -138,6 +140,11 @@ test('el sueldo no sale del navegador', async ({ page }) => {
   await page.waitForTimeout(300)
   expect(pedidos).toEqual([])
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ''])
+})
+
+test('cita las fuentes de todas las ciudades de la lista', async ({ page }) => {
+  await page.getByLabel('Te irías a').selectOption({ label: 'México' })
+  for (const f of [/Zillow Observed/, /table 34-10-0133-01, \S+ de \d{4}\. This does not/, /Generalitat/]) await expect(page.getByRole('link', { name: f })).toBeVisible()
 })
 
 test('404 con vuelta al inicio', async ({ page }) => {

@@ -102,4 +102,5 @@ describe('Banco Mundial', () => {
 it('el cambio solo conserva las monedas pedidas', () => {
   const f = (quote: string) => ({ date: '2026-12-25', base: 'PEN', quote, rate: 0.28 })
   expect(Object.keys(leerCambio([f('USD'), f('JPY')], ['USD']))).toEqual(['USD'])
+  expect(Object.keys(leerCambio([f('USD'), { ...f('XXX'), rate: 0 }], ['USD']))).toEqual(['USD'])
 })

@@ -9,7 +9,7 @@ export function leerNumero(texto: string): number | null {
   const t = texto.replace(/\s/g, '')
   if (!/^\d[\d.,]*$/.test(t)) return null
   if (/^[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$/.test(t)) return Number(t.replace(/[.,]/g, ''))
-  const m = /^(\d+|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,2}(?:\.\d{3})+)(?:([.,])(\d{0,2}))?$/.exec(t)
+  const m = /^(\d+|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,2}(?:\.\d{3})+)(?:([.,])(\d*))?$/.exec(t)
   if (!m) return null
   const [, entero = '', separador, decimales] = m
   if (separador && entero.includes(separador)) return null

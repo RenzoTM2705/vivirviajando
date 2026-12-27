@@ -233,7 +233,7 @@ Persona sola con S/ 4.500 brutos y ONP en Jesús María: S/ 4.564 netos de prome
   - **Alta:** oficial, de la ciudad y con menos de 12 meses.
   - **Media:** oficial pero nacional, o de entre 12 y 24 meses.
   - **Baja:** precio de anuncio, fuente privada o más antiguo.
-- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «muy parecido». Si la oferta no cubre los gastos estimados, siempre es «no cubre tus gastos».
+- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «quizá vivas mejor» o «quizá vivas peor»; solo es «muy parecido» si la oferta casi coincide con la necesaria (±5 %). Si hoy no alcanza y allá sí, es una mejora. Si la oferta no cubre los gastos estimados, siempre es «no cubre tus gastos».
 - El alquiler siempre se puede reemplazar por uno propio. Es el dato que más cambia el resultado.
 
 ## 8. Estructura de datos

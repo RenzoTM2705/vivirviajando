@@ -65,11 +65,12 @@ export type Campo = 'neto' | 'oferta' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa'
 export type Errores = Partial<Record<Campo, string>>
 
 const MAXIMO = 1e9
-function leerCampo(texto: string, campo: Campo, errores: Errores, { cero = false, tope = MAXIMO } = {}): number | null {
+function leerCampo(texto: string, campo: Campo, errores: Errores, { cero = false, tope = MAXIMO, decimal = false } = {}): number | null {
   if (texto.trim() === '') return null
-  const n = leerNumero(texto)
+  // En un porcentaje, «1.625» son decimales, no miles.
+  const n = decimal ? (/^\s*\d+([.,]\d*)?\s*$/.test(texto) ? parseFloat(texto.replace(',', '.')) : null) : leerNumero(texto)
   if (n === null) errores[campo] = 'Escribe solo números, por ejemplo 4,500.'
-  else if (n > tope) errores[campo] = 'Es demasiado alto. Revisa si sobran ceros.'
+  else if (n > tope) errores[campo] = decimal ? `No puede pasar del ${tope} %.` : 'Es demasiado alto. Revisa si sobran ceros.'
   else if (n === 0 && !cero) errores[campo] = 'Debe ser mayor que cero.'
   else return n
   return null
@@ -143,7 +144,19 @@ function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen
   }
 }
 
-export type Falta = 'neto' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa'
+export type Falta = 'neto' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa' | 'gastos'
+/** Dentro del margen de error solo se dice «parecido» si la oferta casi coincide; si no, «quizá». */
+export type Conclusion = Veredicto | 'quiza-mejor' | 'quiza-peor'
+const CASI_IGUAL = 0.05
+
+function concluir(v: Veredicto | null, oferta: number, r: ReturnType<typeof comparar>): Conclusion | null {
+  if (v === null || v === 'no-cubre') return v
+  // Hoy no alcanza y allá sí: es una mejora, segura solo si también cubre el alquiler más alto.
+  if (r.quedaOrigen.valor < 0) return r.quedaDestino!.min >= 0 ? 'mejor' : 'quiza-mejor'
+  const razon = oferta / r.sueldoParaVivirIgual.valor - 1
+  return v !== 'parecido' || Math.abs(razon) <= CASI_IGUAL ? v : razon > 0 ? 'quiza-mejor' : 'quiza-peor'
+}
+
 export type Vista = { errores: Errores } & (
   | { tipo: 'incompleto'; falta: Falta | null }
   | {
@@ -151,7 +164,7 @@ export type Vista = { errores: Errores } & (
       aqui: Lado
       alla: Lado
       /** `null` si no hay oferta: el destino se dibuja con el sueldo que haría falta. */
-      veredicto: Veredicto | null
+      veredicto: Conclusion | null
       /** Con el sueldo de hoy no se cubren los gastos estimados en Perú. */
       hoyFalta: boolean
       igual: Importe
@@ -173,7 +186,7 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
 
   if (e.modo === 'divisa') {
     const neto = leerCampo(e.netoDivisa, 'netoDivisa', errores)
-    const comision = leerCampo(e.comision, 'comision', errores, { cero: true, tope: 20 }) ?? 0
+    const comision = leerCampo(e.comision, 'comision', errores, { cero: true, tope: 20, decimal: true }) ?? 0
     if (Object.keys(errores).length) return incompleto(null)
     if (neto === null) return incompleto('netoDivisa')
     if (!aqui) return incompleto('rentaAqui')
@@ -202,6 +215,8 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   const cAlla = calcularCosto(gastos, alla.importe, destino.pais, peru)
   const netoDestino = oferta === null ? undefined : promedioMensual(oferta, Number(e.pagas))
   const r = comparar({ netoOrigen: neto, netoDestino, origen: cAqui, destino: cAlla })
+  // Todo a cero y hoy no alcanza: no hay sueldo con el que dibujar el mes.
+  if (netoDestino === undefined && r.sueldoParaVivirIgual.valor <= 0) return incompleto('gastos')
   const sueldoAlla = netoDestino ?? r.sueldoParaVivirIgual.valor
   const quedaAlla = r.quedaDestino ?? comparar({ netoOrigen: neto, netoDestino: sueldoAlla, origen: cAqui, destino: cAlla }).quedaDestino!
   const f = tasaEntre(destino.pais.moneda, e.moneda, tasas)
@@ -212,7 +227,7 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   const [id, diferencia] = [...cambios].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]!
 
   return {
-    tipo: 'comparacion', errores, veredicto: r.veredicto, hoyFalta: r.quedaOrigen.valor < 0,
+    tipo: 'comparacion', errores, veredicto: concluir(r.veredicto, sueldoAlla, r), hoyFalta: r.quedaOrigen.valor < 0,
     aqui: lado(origen.nombre, neto, r.quedaOrigen, cAqui, aqui.margen, e.moneda, d),
     alla: lado(destino.nombre, sueldoAlla, quedaAlla, cAlla, alla.margen, e.moneda, d),
     igual: porFactor(r.sueldoParaVivirIgual, f),

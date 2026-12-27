@@ -22,7 +22,7 @@ function Dia({ dia, extra, partes }: Celda) {
 }
 
 function resumen({ libres, dias }: Lado): string {
-  if (libres.valor < -0.25) return `Necesitarías ${textoDias(dias)} de sueldo para pagar el mes`
+  if (libres.valor < -0.25) return `Necesitarías ${textoDias(dias) === '30 días' ? 'algo más de 30 días' : textoDias(dias)} de sueldo para pagar el mes`
   if (libres.valor < 0.25) return 'El sueldo se va justo en los gastos'
   return `${libres.valor < 1.25 ? 'Te queda' : 'Te quedan'} ${textoDias(libres.valor)} de sueldo para ti`
 }
@@ -47,7 +47,9 @@ export function Mes({ lado, moneda, rotulo }: { lado: Lado; moneda: string; rotu
       <p className="mt-4 text-balance font-titular text-[30px] leading-[1.05] font-black text-rojo">{resumen(lado)}</p>
       <p className="mt-1.5">
         {queda.valor < 0 ? 'Faltan' : 'Son'} <strong className="num">{aprox(Math.abs(queda.valor), moneda)}</strong> al mes
-        {Math.abs(queda.max - queda.min) > 1 && <>, entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span></>}.{' '}
+        {Math.abs(queda.max - queda.min) > 1 && (queda.min < 0
+          ? <>. Según el alquiler real, el mes cerraría entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span></>
+          : <>, entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span></>)}.{' '}
         {alquiler.margen === null
           ? <>Con tu alquiler de <span className="num">{dinero(alquiler.valor, moneda)}</span>.</>
           : <>Alquiler estimado con un margen del {Math.round(alquiler.margen * 100)}&nbsp;%.</>}

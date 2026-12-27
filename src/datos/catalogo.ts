@@ -29,8 +29,8 @@ export const FUENTES = {
     nombre: 'Statistics Canada, tabla 34-10-0133-01 (CMHC)',
     url: 'https://www.statcan.gc.ca/en/terms-conditions/open-licence',
     licencia: 'Statistics Canada Open Licence',
-    // La licencia exige este texto; al mostrarlo se añade la fecha del dato.
-    atribucion: 'Adapted from Statistics Canada, table 34-10-0133-01. This does not constitute an endorsement by Statistics Canada of this product',
+    // La licencia exige este texto; `{fecha}` se sustituye por la del dato.
+    atribucion: 'Adapted from Statistics Canada, table 34-10-0133-01, {fecha}. This does not constitute an endorsement by Statistics Canada of this product',
   },
   bancoMundial: {
     nombre: 'Banco Mundial, ICP 2021 y WDI',

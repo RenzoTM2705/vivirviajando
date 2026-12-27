@@ -20,7 +20,7 @@ function comparacion(c: Partial<Estado>) {
 describe('números', () => {
   it.each([
     ['4500', 4500], ['4,500', 4500], ['4.500', 4500], ['1,234.50', 1234.5], ['1.234,50', 1234.5], ['1500.5', 1500.5],
-    ['1500,5', 1500.5], ['1,234,567', 1234567], [' 2 000 ', 2000], ['0', 0], ['0.5', 0.5], ['12.', 12],
+    ['1500,5', 1500.5], ['1,234,567', 1234567], [' 2 000 ', 2000], ['0', 0], ['0.5', 0.5], ['12.', 12], ['4500.123', 4500.123],
   ])('lee %s', (t, n) => expect(leerNumero(t)).toBe(n))
   it.each(['', 'abc', '-5', '1e5', '4,50,0', '1,2,3', '12.345.6', 'S/ 500', '1..2'])('rechaza «%s»', (t) => expect(leerNumero(t)).toBeNull())
   it('formatea y redondea', () => {
@@ -86,6 +86,26 @@ describe('comparación', () => {
     expect(de('educacion')).toBeCloseTo(300)
     expect(de('salud')).toBeCloseTo(gastosEstimados(d, 'sola').salud)
   })
+  it('dentro del margen no afirma lo que no puede asegurar', () => {
+    const v = (c: Partial<Estado>) => comparacion({ modo: 'oferta', ...c }).veredicto
+    const { igualLocal } = comparacion({})
+    expect(v({ oferta: igualLocal.valor.toFixed(2) })).toBe('parecido')
+    expect(v({ oferta: (igualLocal.valor * 0.9).toFixed(2) })).toBe('quiza-peor')
+    expect(v({ oferta: (igualLocal.valor * 1.1).toFixed(2) })).toBe('quiza-mejor')
+    expect(v({ oferta: '4000' })).toBe('mejor')
+    expect(v({ oferta: '900' })).toBe('no-cubre')
+  })
+  it('si hoy no alcanza y allá sí, es una mejora', () => {
+    const { alla } = comparacion({ neto: '1070' })
+    expect(comparacion({ neto: '1070', modo: 'oferta', oferta: String(alla.netoLocal.valor + 1) }).veredicto).toBe('quiza-mejor')
+    expect(comparacion({ neto: '1070', modo: 'oferta', oferta: '4000' }).veredicto).toBe('mejor')
+  })
+  it('con todos los gastos a cero y déficit hoy no falla', () => {
+    const gastos = { comida: '0', transporte: '0', salud: '0', casa: '0', resto: '0', educacion: '0' }
+    for (const modo of ['explorar', 'oferta'] as const) {
+      expect(con({ modo, gastos, rentaAqui: '5000', rentaAlla: '0' })).toMatchObject({ tipo: 'incompleto', falta: 'gastos' })
+    }
+  })
   it('señala cada campo mal escrito', () => {
     expect(con({ neto: 'mil' }).errores.neto).toMatch(/números/)
     expect(con({ neto: '0' }).errores.neto).toMatch(/mayor/)
@@ -117,8 +137,16 @@ describe('cobro en divisa', () => {
     expect(v.escenarios).toHaveLength(5)
     expect(v.minimo.min).toBeLessThan(v.minimo.max)
   })
+  it('la comisión nunca aumenta lo recibido', () => {
+    const recibe = (comision: string) => {
+      const v = con({ modo: 'divisa', netoDivisa: '300', alquilerEnDivisa: true, comision })
+      return v.tipo === 'divisa' ? v.aqui.neto : NaN
+    }
+    expect(recibe('10')).toBeLessThanOrEqual(recibe('0'))
+  })
   it('limita la comisión y no exige el sueldo en soles', () => {
-    expect(con({ modo: 'divisa', comision: '50' }).errores.comision).toBeTruthy()
+    expect(con({ modo: 'divisa', comision: '50' }).errores.comision).toMatch(/20/)
+    expect(con({ modo: 'divisa', comision: '1.625' }).tipo).toBe('divisa')
     expect(con({ modo: 'divisa', neto: '' }).tipo).toBe('divisa')
   })
 })

@@ -12,6 +12,7 @@ type Props = {
   /** El alquiler no se puede estimar: se pide aquí mismo. */
   pideAqui: boolean
   pideAlla: boolean
+  vencidas: Set<string>
 }
 
 const MODOS: readonly (readonly [Modo, string])[] = [
@@ -25,7 +26,7 @@ const IMPUESTOS: Record<string, readonly [string, string]> = {
 }
 const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es')
 
-export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pideAlla }: Props) {
+export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pideAlla, vencidas }: Props) {
   const distritos = datos.alquileres.filter((a) => a.pais === 'PER').map((a) => ({ id: a.id, nombre: a.zona ?? a.ciudad })).sort(porNombre)
   const ciudades = datos.alquileres.filter((a) => a.pais !== 'PER').map((a) => ({ id: a.id, nombre: a.ciudad, pais: a.pais })).sort(porNombre)
   const conCiudad = new Set(ciudades.map((c) => c.pais))
@@ -67,7 +68,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             <CampoImporte id="neto" rotulo={e.perfil === 'pareja' ? 'Sueldo neto al mes entre los dos' : 'Sueldo neto al mes'} unidad="S/" valor={e.neto} error={errores.neto} alCambiar={(neto) => cambiar({ neto })}
               ayuda={e.neto === NETO_EJEMPLO ? 'Es un ejemplo: pon el tuyo, con las gratificaciones repartidas en el año.' : 'Con las gratificaciones repartidas en el año.'} className={campo} />
             <Selector id="destino" rotulo="Te irías a" valor={e.destino} alCambiar={(v) => cambiar({ destino: v })} className={campo}>
-              <optgroup label="Ciudades con alquiler estimado">{ciudades.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</optgroup>
+              <optgroup label="Ciudades con alquiler estimado">{ciudades.map((x) => <option key={x.id} value={x.id}>{x.nombre}{vencidas.has(x.id) ? ' (escribe el alquiler)' : ''}</option>)}</optgroup>
               <optgroup label="Países: tú escribes el alquiler">
                 {paises.map((p) => <option key={p.codigo} value={`pais/${p.codigo}`}>{p.nombre}{conCiudad.has(p.codigo) ? ' (otra ciudad)' : ''}</option>)}
               </optgroup>
@@ -83,8 +84,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="Ahí no tenemos una estimación. Pon 0 si no pagas." className={`${campo} md:col-span-2`} />}
-        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="Ahí no tenemos una estimación. Búscalo en un portal de anuncios." className={`${campo} md:col-span-2`} />}
+        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar. Pon 0 si no pagas." className={`${campo} md:col-span-2`} />}
+        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo} md:col-span-2`} />}
       </div>
     </form>
   )
