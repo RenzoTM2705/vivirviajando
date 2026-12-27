@@ -1,3 +1,4 @@
+import { DISTRITOS_LIMA } from '../src/datos/catalogo.ts'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
@@ -5,6 +6,7 @@ import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
 import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
 import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
 import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
+import { DISTRITOS_SIN_ALQUILER } from '../src/pagina/lima.ts'
 import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
@@ -220,5 +222,21 @@ describe('compartir', () => {
   })
   it('los grupos no chocan con los demás nombres del enlace', () => {
     for (const { id } of GRUPOS) expect(['desde', 'hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas']).not.toContain(id)
+  })
+})
+
+describe('distritos de Lima sin dato de alquiler', () => {
+  it('con los del BCRP suman los 43 de la provincia, sin repetirse', () => {
+    const todos = [...DISTRITOS_LIMA.map(([, id]) => `lima/${id}`), ...DISTRITOS_SIN_ALQUILER.map((x) => x.id)]
+    expect(todos).toHaveLength(43)
+    expect(new Set(todos).size).toBe(43)
+  })
+  it('piden el alquiler y con él calculan con su nombre', () => {
+    for (const { id, nombre } of DISTRITOS_SIN_ALQUILER) {
+      expect(con({ origen: id })).toMatchObject({ tipo: 'incompleto', falta: 'rentaAqui' })
+      expect(con({ origen: id, rentaAqui: '900' })).toMatchObject({ tipo: 'comparacion', aqui: { nombre } })
+      const e = { ...INICIAL, origen: id }
+      expect(leerEnlace(enlaceDe(e, d, false).split('#')[1]!, {}, d)?.origen).toBe(id)
+    }
   })
 })

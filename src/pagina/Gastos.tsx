@@ -12,7 +12,7 @@ export function Gastos({ lados, moneda }: { lados: Lado[]; moneda: string }) {
     .filter((f) => f.id === 'alquiler' || f.valores.some((v) => v > 0))
   const fila = 'grid gap-x-4 gap-y-1.5 border-t border-linea py-3 sm:grid-cols-[170px_minmax(0,1fr)]'
   return (
-    <section>
+    <section className="entra [--espera:140ms]">
       <h2>En qué se va el sueldo</h2>
       {lados.length > 1 && (
         <p className="mt-2 flex flex-wrap gap-x-5" aria-hidden="true">

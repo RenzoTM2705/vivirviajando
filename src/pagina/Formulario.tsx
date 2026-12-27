@@ -1,3 +1,4 @@
+import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import type { Datos, Errores, Estado } from './modelo.ts'
 import { NETO_EJEMPLO } from './modelo.ts'
 import { CampoImporte, Selector } from './Campos.tsx'
@@ -25,6 +26,7 @@ const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.loc
 
 export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pideAlla, vencidas }: Props) {
   const distritos = datos.alquileres.filter((a) => a.pais === 'PER').map((a) => ({ id: a.id, nombre: a.zona ?? a.ciudad })).sort(porNombre)
+  const conDato = new Set(distritos.map((x) => x.id))
   const ciudades = datos.alquileres.filter((a) => a.pais !== 'PER').map((a) => ({ id: a.id, nombre: a.ciudad, pais: a.pais })).sort(porNombre)
   const conCiudad = new Set(ciudades.map((c) => c.pais))
   const paises = datos.paises.filter((p) => p.codigo !== 'PER').sort(porNombre)
@@ -32,10 +34,11 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
   const divisa = e.modo === 'divisa'
   const campo = 'col-span-2 min-w-0'
   return (
-    <form onSubmit={(ev) => ev.preventDefault()} aria-label="Tu situación">
+    <form onSubmit={(ev) => ev.preventDefault()} aria-label="Tu situación" className="entra">
       <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4">
         <Selector id="origen" rotulo="Vives en" valor={e.origen} alCambiar={(origen) => cambiar({ origen })} className="min-w-0">
-          <optgroup label="Lima">{distritos.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</optgroup>
+          <optgroup label="Lima, con alquiler estimado">{distritos.map((x) => <option key={x.id} value={x.id}>{x.nombre}{vencidas.has(x.id) ? ' (escribe el alquiler)' : ''}</option>)}</optgroup>
+          <optgroup label="Lima: tú escribes el alquiler">{DISTRITOS_SIN_ALQUILER.filter((x) => !conDato.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</optgroup>
           <option value="otro">Otro lugar de Perú</option>
         </Selector>
         <Selector id="perfil" rotulo="Hogar" valor={e.perfil} alCambiar={(v) => cambiar({ perfil: v as Estado['perfil'] })} className="min-w-0">
@@ -77,8 +80,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar. Pon 0 si no pagas." className={`${campo}`} />}
-        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo}`} />}
+        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No hay un dato público de ese lugar: pon lo que pagas, o 0 si no pagas." className={`${campo} entra`} />}
+        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo} entra`} />}
       </div>
     </form>
   )

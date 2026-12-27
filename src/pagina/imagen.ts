@@ -26,7 +26,9 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   const color = (n: string) => css.getPropertyValue(`--color-${n}`).trim()
   const letra = getComputedStyle(document.body).fontFamily
   const fuente = (px: number, peso = 400) => { c.font = `${peso} ${px}px ${letra}` }
-  await Promise.all([400, 600, 700].map((p) => document.fonts.load(`${p} 40px ${letra}`)))
+  const logo = new Image(792, 210)
+  logo.src = '/logo.svg'
+  await Promise.all([logo.decode(), ...[400, 600, 700].map((p) => document.fonts.load(`${p} 40px ${letra}`))])
 
   /** Parte en líneas y devuelve la altura siguiente. Reduce la letra hasta que quepa en `maximo` líneas. */
   const parrafo = (texto: string, x: number, y: number, ancho: number, px: number, peso: number, maximo: number, alto = 1.2): number => {
@@ -47,9 +49,8 @@ export async function dibujar(i: Imagen): Promise<Blob> {
 
   c.fillStyle = color('papel')
   c.fillRect(0, 0, LADO, LADO)
+  c.drawImage(logo, M - 4, 52, 264, 70)
   c.fillStyle = color('verde')
-  fuente(38, 700)
-  c.fillText('me-mudo', M, 104)
   c.textAlign = 'right'
   fuente(26, 600)
   c.fillText(i.web, LADO - M, 104)

@@ -106,7 +106,7 @@ Las condiciones de uso están en [LICENCIAS.md](LICENCIAS.md). Quedan por confir
 | Surco | 2.013 | 17,6 | 9,56 | 1.501 |
 | San Miguel | 1.698 | 16,7 | 8,49 | 1.333 |
 
-Es un alquiler **deducido** de precios de anuncio, no observado, y así debe indicarse. Los 12 distritos son de sector alto y medio: no representan toda Lima.
+Es un alquiler **deducido** de precios de anuncio, no observado, y así debe indicarse. Los 12 distritos son de sector alto y medio: no representan toda Lima. Los otros 31 distritos de la provincia también se pueden elegir, con el alquiler que escriba la persona: no se encontró una fuente oficial y automática (2026-12-26).
 
 ### Precios por rubro (mundo = 100, año 2021)
 

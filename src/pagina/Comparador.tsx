@@ -12,6 +12,7 @@ import {
   alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
 } from './modelo.ts'
 import { CAJA, Cabecera } from './Marco.tsx'
+import { useTransicion } from './movimiento.ts'
 import { CalculadoraNeto } from './Neto.tsx'
 import { aprox, dinero, fechaEnLima, fechaLarga, mesYAnio, redondo, simbolo } from './numeros.ts'
 import { titularDe } from './titular.ts'
@@ -153,6 +154,8 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
   const divisa = e.modo === 'divisa'
   const vencidas = new Set(datos.alquileres.filter((a) => alquilerEstimado(a.id, e.perfil, datos, hoy) === null).map((a) => a.id))
   const titular = useRef<HTMLHeadingElement>(null)
+  const resultado = useRef<HTMLDivElement>(null)
+  useTransicion(resultado, [e.modo, e.origen, e.perfil, e.destino, e.moneda, e.monedaCobro].join())
   const elegir = (id: string) => {
     cambiar({ destino: id })
     // El detalle queda arriba, fuera de la vista en un teléfono.
@@ -178,19 +181,20 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
       <Cabecera>
           {!divisa && (
             <Opciones nombre="moneda" leyenda="Moneda en la que se muestran los importes" opciones={MONEDAS} valor={e.moneda} alCambiar={(moneda) => cambiar({ moneda })}
-              opcion="min-w-12 rounded-[10px] px-3 hover:bg-suave" activa="bg-verde! text-papel" />
+              opcion="min-w-12 rounded-[10px] px-3 transition-colors duration-200 hover:bg-suave" activa="bg-verde! text-papel" />
           )}
       </Cabecera>
       <main className={`${CAJA} pb-14`}>
         <Opciones
           nombre="modo" leyenda="¿Qué quieres saber?" opciones={MODOS} valor={e.modo} alCambiar={(modo) => cambiar({ modo })}
-          className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="border-b-3 border-transparent px-1 py-2.5 text-tenue hover:text-verde" activa="border-verde! text-tinta!"
+          className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="px-1 pt-2.5 pb-3 text-tenue transition-colors hover:text-verde after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:scale-x-0 after:bg-verde motion-safe:after:transition-transform motion-safe:after:duration-300" activa="text-tinta! after:scale-x-100"
         />
         <div className="grid grid-cols-1 gap-x-16 gap-y-9 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[auto_1fr] lg:grid-cols-[320px_minmax(0,1fr)]">
           <Formulario {...{ e, datos, errores: v.errores, cambiar, destino, pideAqui, pideAlla, vencidas }} />
 
           <div className="space-y-9 md:row-span-2">
-            <div className="rounded-2xl bg-suave px-5 py-6 sm:px-8 sm:py-7.5">
+            <div className="entra rounded-2xl bg-suave px-5 py-6 [--espera:70ms] sm:px-8 sm:py-7.5">
+              <div ref={resultado}>
               <Respuesta v={v} e={e} destino={destino.nombre} titular={titular} />
               {lados.length > 0 && (
                 <dl className={`mt-6 grid gap-x-8 gap-y-5 border-t border-verde/30 pt-5 ${lados.length > 1 ? 'sm:grid-cols-2' : ''}`}>
@@ -201,10 +205,11 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
               {v.tipo === 'comparacion' && v.alla.queda.valor >= 0 && v.alla.queda.valor < v.aqui.queda.valor && (v.veredicto === null || v.veredicto === 'mejor' || v.veredicto === 'parecido') && (
                 <p className="mt-4">Te queda menos dinero, pero en {v.alla.nombre} compra al menos lo mismo que hoy.</p>
               )}
+              </div>
             </div>
 
             {v.tipo === 'divisa' && (
-              <table className="w-full border-collapse">
+              <table className="entra w-full border-collapse">
                 <caption className="mb-2 text-left text-[22px] font-bold tracking-tight">Si cambia {e.monedaCobro === 'USD' ? 'el dólar' : 'el euro'}</caption>
                 <thead><tr className="text-right"><th scope="col" className="px-2 py-2.5 text-left">Variación</th><th scope="col" className="px-2">Valdría</th><th scope="col" className="px-2">Te quedaría</th></tr></thead>
                 <tbody>
@@ -223,7 +228,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             {lados.length > 0 && <Compartir {...{ e, v, datos, lados, moneda: vista, fuentes: citas }} destino={destino.nombre} />}
           </div>
 
-          <section>
+          <section className="entra [--espera:140ms]">
             <h2>Ajusta el cálculo</h2>
             <p className="mt-1.5 mb-4 text-tenue">El alquiler es lo que más cambia el resultado. Si dejas algo vacío, seguirá estimado.</p>
             <div className="space-y-4">
@@ -244,14 +249,14 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
         </div>
 
         {ciudades.length > 0 && (
-          <section className="mt-12">
+          <section className="asoma mt-12">
             <h2>Lo que necesitarías en cada ciudad</h2>
             <p className="mt-1.5 mb-4 text-tenue">Sueldo neto al mes para vivir igual que hoy. Elige una para ver el detalle.</p>
             <ul className="border-b border-linea">
               {ciudades.map((c) => (
                 <li key={c.id} className="border-t border-linea">
                   <button type="button" aria-pressed={c.id === e.destino} onClick={() => elegir(c.id)}
-                    className={`grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-6 px-3 py-2.5 text-left hover:bg-suave sm:grid-cols-[1fr_auto_250px] ${c.id === e.destino ? 'bg-suave text-verde' : ''}`}>
+                    className={`grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-6 px-3 py-2.5 text-left transition-colors duration-200 hover:bg-suave sm:grid-cols-[1fr_auto_250px] ${c.id === e.destino ? 'bg-suave text-verde' : ''}`}>
                     <strong>{c.nombre}</strong>
                     <strong className="num">{aprox(c.igual.valor, vista)}</strong>
                     <span className="col-span-2 text-[15px] text-tenue sm:col-span-1 sm:text-right"><Rango i={c.igual} m={vista} /></span>
@@ -264,7 +269,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
 
         {!divisa && e.destino === inicial.destino && children}
 
-        <section className="mt-12 grid gap-x-16 gap-y-8 text-tenue md:grid-cols-2 [&_h2]:text-tinta">
+        <section className="asoma mt-12 grid gap-x-16 gap-y-8 text-tenue md:grid-cols-2 [&_h2]:text-tinta">
           <div>
             <h2 className="mb-3">Lo que debes tener en cuenta</h2>
             <ul className="list-disc space-y-2 pl-5">
@@ -302,7 +307,7 @@ function Plegable({ titulo, abierto, children }: { titulo: string; abierto?: boo
     <details ref={ref} className="group mt-4 border-t border-linea pt-2">
       <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold hover:text-verde [&::-webkit-details-marker]:hidden">
         {titulo}
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0 group-open:rotate-180"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0 group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-300"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </summary>
       <div className="pt-2 pb-3">{children}</div>
     </details>
