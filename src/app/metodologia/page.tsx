@@ -9,7 +9,7 @@ import { mesYAnio } from '../../pagina/numeros.ts'
 import { metadatos } from '../../pagina/sitio.ts'
 
 export const metadata = metadatos({
-  titulo: 'Cómo calcula me-mudo el costo de mudarse',
+  titulo: 'Cómo calcula VivirViajando el costo de mudarse',
   descripcion: 'Fórmulas, fuentes, fechas y límites de la comparación entre tu sueldo en Perú y el costo de vivir en otra ciudad o país.',
   ruta: '/metodologia',
 })

@@ -1,4 +1,4 @@
-# me-mudo
+# VivirViajando
 
 **¿Me conviene mudarme?** Parte de tu sueldo en Perú y estima cuánto tendrías que ganar en otra ciudad o país para vivir igual, o cuánto te queda si cobras en dólares o euros sin moverte.
 

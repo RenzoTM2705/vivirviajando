@@ -83,7 +83,7 @@ test('gastos propios y bruto a neto', async ({ page }) => {
 test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
   test.skip(isMobile, 'teclado físico')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'me-mudo' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'VivirViajando' })).toBeFocused()
   await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'US$', exact: true })).toBeChecked()
@@ -198,7 +198,7 @@ test('compartir: guarda una imagen PNG', async ({ page }) => {
     const baja = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Guardar imagen' }).click()
     const archivo = await baja
-    expect(archivo.suggestedFilename()).toBe('me-mudo-lima-vs-barcelona.png')
+    expect(archivo.suggestedFilename()).toBe('vivirviajando-lima-vs-barcelona.png')
     await archivo.saveAs(test.info().outputPath(`imagen-${con}.png`))
     await expect(page.getByText('Imagen guardada')).toBeVisible()
   }

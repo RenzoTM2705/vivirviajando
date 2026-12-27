@@ -28,7 +28,7 @@ Onest (variable, 400 a 700), alojada en el proyecto. Texto de 16 px, notas de 15
 - Los ajustes menos usados van plegados; si contienen un error, se abren solos.
 - Barras de gasto en la misma escala, siempre con su importe escrito.
 - Controles de 48 px, radio de 10 px y foco verde. Sin sombras.
-- Logotipo propio, vectorizado: `public/logo.svg` (horizontal), `logo-animado.svg` (cabecera, el avión llega una vez), `logo-vertical.svg` (pie) e `icon.svg`. Es la única ilustración.
+- Logotipo propio, vectorizado, con el nombre dibujado con las formas del original: `public/logo.svg` (horizontal), `logo-animado.svg` (cabecera, el avión llega una vez), `logo-vertical.svg` (pie) e `icon.svg`. Es la única ilustración.
 - Movimiento: entrada de los bloques al abrir una página, del resultado al cambiar de lugar, situación o moneda, de las secciones inferiores al desplazarse, y de barras, pestañas y plegables. Dura menos de 1 s, no mueve nada mientras se escribe salvo las barras, y se apaga con movimiento reducido.
 
 ## Evitar

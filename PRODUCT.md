@@ -28,7 +28,7 @@ Consulta ocasional, sobre todo desde el teléfono, antes de responder a una ofer
 - Todo gratuito, sin base de datos ni cuentas. El sueldo no sale del navegador.
 
 ## Brand Commitments
-Nombre provisional: me-mudo. Español claro; inglés más adelante. Sin etiquetas pequeñas sobre los títulos ni numeración decorativa.
+Nombre: VivirViajando (elegido el 2026-12-26; antes, me-mudo). Español claro; inglés más adelante. Sin etiquetas pequeñas sobre los títulos ni numeración decorativa.
 
 ## Evidence on Hand
 Datos reales en `datos/` y motor en `src/motor/`. No hay testimonios, usuarios ni logotipo, y no se inventan.

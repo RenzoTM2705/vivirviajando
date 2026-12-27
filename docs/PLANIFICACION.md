@@ -1,6 +1,6 @@
 # ¿Me conviene mudarme? Planificación de datos y producto
 
-> Nombre provisional: **me-mudo**. Fecha: 2026-12-26. Estado: Fase 0 aprobada.
+> Nombre: **VivirViajando** (antes, me-mudo). Fecha: 2026-12-26. Estado: Fase 0 aprobada.
 
 ## 1. Qué responde la página
 
