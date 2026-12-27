@@ -1,13 +1,8 @@
 import { leer } from './almacen.ts'
-import { AREAS_CANADA, AREAS_ZILLOW, DISTRITOS_LIMA, FUENTES, PAISES, PAISES_CON_CIUDAD } from './catalogo.ts'
+import { DISTRITOS_LIMA, FUENTES, PAISES } from './catalogo.ts'
 import { ajusteAtrasado, alquilerVigente, diasEntre, problemaAlquiler, problemaPais } from './proteccion.ts'
 
-const IDS_ESPERADOS = [
-  'barcelona',
-  ...DISTRITOS_LIMA.map((d) => `lima/${d[1]}`),
-  ...AREAS_ZILLOW.map((a) => a[1]),
-  ...AREAS_CANADA.map((a) => a[1]),
-]
+const IDS_ESPERADOS = DISTRITOS_LIMA.map((d) => `lima/${d[1]}`)
 
 /**
  * Comprueba lo guardado como conjunto. Los errores impiden publicar; los avisos señalan
@@ -25,18 +20,20 @@ export async function verificar(carpeta: string, hoy: string): Promise<{ errores
   const conocida = (id: string) => id in FUENTES
   const ids = alquileres.map((a) => a.id)
   for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) errores.push(`${id}: repetido`)
-  for (const id of ids.filter((x) => !IDS_ESPERADOS.includes(x))) errores.push(`${id}: ciudad fuera del catálogo`)
+  for (const id of ids.filter((x) => !IDS_ESPERADOS.includes(x))) errores.push(`${id}: distrito fuera del catálogo`)
   for (const id of IDS_ESPERADOS.filter((x) => !ids.includes(x))) avisos.push(`${id}: sin alquiler`)
   for (const a of alquileres) {
     if (!conocida(a.fuente)) errores.push(`${a.id}: fuente desconocida`)
     const problema = problemaAlquiler(a, hoy)
     if (problema) errores.push(`${a.id}: ${problema}`)
-    if (!alquilerVigente(a, hoy)) avisos.push(`${a.id}: alquiler vencido, pasa a país estimado`)
+    if (!alquilerVigente(a, hoy)) avisos.push(`${a.id}: alquiler vencido, se pedirá a la persona`)
   }
 
   const codigos = paises.map((p) => p.codigo)
-  for (const c of PAISES_CON_CIUDAD.filter((x) => !codigos.includes(x))) errores.push(`${c}: faltan sus precios`)
-  for (const c of Object.keys(PAISES).filter((x) => !codigos.includes(x))) avisos.push(`${c}: sin precios`)
+  // Perú es la referencia y España, el ejemplo de la portada.
+  const imprescindibles = ['PER', 'ESP']
+  for (const c of imprescindibles.filter((x) => !codigos.includes(x))) errores.push(`${c}: faltan sus precios`)
+  for (const c of Object.keys(PAISES).filter((x) => !codigos.includes(x) && !imprescindibles.includes(x))) avisos.push(`${c}: sin precios`)
   if (new Set(codigos).size !== codigos.length) errores.push('Hay países repetidos')
   if (new Set(paises.map((p) => p.anioAjuste)).size > 1) errores.push('Hay países de años distintos')
 

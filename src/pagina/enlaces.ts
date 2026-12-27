@@ -8,7 +8,6 @@ export { slug }
 export const RUTA_COBRO = '/cobro-en-dolares'
 
 export function rutaDe(destino: string, d: Pick<Datos, 'paises'>): string {
-  if (!destino.startsWith('pais/')) return `/lima-vs-${destino}`
   return `/pais/${slug(d.paises.find((p) => p.codigo === destino.slice(5))!.nombre)}`
 }
 
@@ -36,6 +35,7 @@ export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boole
     if (e.modo === 'oferta') q.set('pagas', e.pagas)
     if (e.modo === 'divisa' && e.alquilerEnDivisa) q.set('alquiler-en-divisa', 'si')
     for (const { id } of GRUPOS) if (e.gastos[id].trim()) q.set(id, e.gastos[id].trim())
+    if (e.modo !== 'divisa') for (const { id } of GRUPOS) if (e.gastosAlla[id].trim() && !e.iguales.includes(id)) q.set(`alla-${id}`, e.gastosAlla[id].trim())
     if (e.modo !== 'divisa' && e.iguales.length) q.set('iguales', e.iguales.join('.'))
     // El nombre puede ser personal: solo viajan el importe y la moneda.
     for (const f of e.fijos) if (f.monto.trim()) q.append('fijo', `${f.moneda}.${f.monto.trim()}`)
@@ -62,7 +62,11 @@ export function leerEnlace(hash: string, inicial: Partial<Estado>, d: Datos): Es
   e.alquilerEnDivisa = q.get('alquiler-en-divisa') === 'si'
   for (const c of USA[e.modo]) e[c] = texto(TEXTOS[c]) ?? e[c]
   e.gastos = { ...e.gastos }
-  for (const { id } of GRUPOS) e.gastos[id] = texto(id) ?? e.gastos[id]
+  e.gastosAlla = { ...e.gastosAlla }
+  for (const { id } of GRUPOS) {
+    e.gastos[id] = texto(id) ?? e.gastos[id]
+    e.gastosAlla[id] = texto(`alla-${id}`) ?? e.gastosAlla[id]
+  }
   const iguales = q.get('iguales')?.split('.') ?? []
   e.iguales = GRUPOS.map((g) => g.id).filter((id) => iguales.includes(id))
   e.fijos = q.getAll('fijo').slice(0, MAX_FIJOS).flatMap((x) => {

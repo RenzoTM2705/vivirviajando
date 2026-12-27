@@ -1,6 +1,8 @@
 # ¿Me conviene mudarme? Planificación de datos y producto
 
 > Nombre: **VivirViajando** (antes, me-mudo). Fecha: 2026-12-26. Estado: Fase 0 aprobada.
+>
+> **Cambio del 2026-12-26:** el destino es solo el país y la persona escribe el alquiler de allá. Lo que este documento dice de las ciudades del extranjero y de sus fuentes ya no se aplica.
 
 ## 1. Qué responde la página
 

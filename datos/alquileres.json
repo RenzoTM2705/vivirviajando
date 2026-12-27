@@ -1,18 +1,5 @@
 [
   {
-    "id": "barcelona",
-    "ciudad": "Barcelona",
-    "pais": "ESP",
-    "moneda": "EUR",
-    "unidad": "vivienda",
-    "valor": 1140.89,
-    "mide": "Alquiler medio de los contratos firmados en el trimestre, de cualquier tamaño",
-    "confianzaBase": "alta",
-    "fuente": "catalunya",
-    "fechaDato": "2026-06-30",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
     "id": "lima/barranco",
     "ciudad": "Lima",
     "zona": "Barranco",
@@ -178,84 +165,6 @@
     "confianzaBase": "baja",
     "fuente": "bcrp",
     "fechaDato": "2026-09-30",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "los-angeles",
-    "ciudad": "Los Ángeles",
-    "pais": "USA",
-    "moneda": "USD",
-    "unidad": "vivienda",
-    "valor": 2902,
-    "mide": "Alquiler típico anunciado en el área metropolitana, de cualquier tamaño",
-    "confianzaBase": "baja",
-    "fuente": "zillow",
-    "fechaDato": "2026-11-30",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "miami",
-    "ciudad": "Miami",
-    "pais": "USA",
-    "moneda": "USD",
-    "unidad": "vivienda",
-    "valor": 2632,
-    "mide": "Alquiler típico anunciado en el área metropolitana, de cualquier tamaño",
-    "confianzaBase": "baja",
-    "fuente": "zillow",
-    "fechaDato": "2026-11-30",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "montreal",
-    "ciudad": "Montreal",
-    "pais": "CAN",
-    "moneda": "CAD",
-    "unidad": "vivienda",
-    "valor": 1262,
-    "mide": "Alquiler medio de un apartamento de un dormitorio en edificios de seis viviendas o más",
-    "confianzaBase": "alta",
-    "fuente": "statcan",
-    "fechaDato": "2026-10-01",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "nueva-york",
-    "ciudad": "Nueva York",
-    "pais": "USA",
-    "moneda": "USD",
-    "unidad": "vivienda",
-    "valor": 3350,
-    "mide": "Alquiler típico anunciado en el área metropolitana, de cualquier tamaño",
-    "confianzaBase": "baja",
-    "fuente": "zillow",
-    "fechaDato": "2026-11-30",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "toronto",
-    "ciudad": "Toronto",
-    "pais": "CAN",
-    "moneda": "CAD",
-    "unidad": "vivienda",
-    "valor": 1748,
-    "mide": "Alquiler medio de un apartamento de un dormitorio en edificios de seis viviendas o más",
-    "confianzaBase": "alta",
-    "fuente": "statcan",
-    "fechaDato": "2026-10-01",
-    "fechaConsulta": "2026-12-27"
-  },
-  {
-    "id": "vancouver",
-    "ciudad": "Vancouver",
-    "pais": "CAN",
-    "moneda": "CAD",
-    "unidad": "vivienda",
-    "valor": 1842,
-    "mide": "Alquiler medio de un apartamento de un dormitorio en edificios de seis viviendas o más",
-    "confianzaBase": "alta",
-    "fuente": "statcan",
-    "fechaDato": "2026-10-01",
     "fechaConsulta": "2026-12-27"
   }
 ]

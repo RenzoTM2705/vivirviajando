@@ -10,8 +10,7 @@ import { fechaEnLima } from './numeros.ts'
 
 /** Lo que no cambia cada día: basta para generar rutas y títulos. */
 export const FIJOS = { alquileres, paises, canasta, cambio } as Datos
-export const CIUDADES = FIJOS.alquileres.filter((a) => a.pais !== 'PER').sort((a, b) => a.ciudad.localeCompare(b.ciudad, 'es'))
-export const OTROS_PAISES = FIJOS.paises.filter((p) => p.codigo !== 'PER').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+export const DESTINOS = FIJOS.paises.filter((p) => p.codigo !== 'PER').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
 export async function cargar() {
   const hoy = fechaEnLima()

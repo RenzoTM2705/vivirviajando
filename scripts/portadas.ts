@@ -1,18 +1,13 @@
 /** Genera las imágenes que se ven al pegar un enlace en un chat. No llevan importes, así que no caducan. */
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
-import { leer } from '../src/datos/almacen.ts'
 
 const letra = (await readFile('src/app/letras/onest-latin.woff2')).toString('base64')
 const logo = (await readFile('public/logo.svg')).toString('base64')
 const icono = await readFile('src/app/icon.svg', 'utf8')
-const alquileres = await leer('datos', 'alquileres.json')
-if (!alquileres) throw new Error('Faltan datos: ejecuta pnpm datos:actualizar')
-const CIUDAD = 'Compara tu sueldo de Lima con el costo de vivir allá'
 const portadas = [
-  ['inicio', '¿Me conviene mudarme?', 'Compara tu sueldo de Perú con el costo de vivir en otra ciudad'],
+  ['inicio', '¿Me conviene mudarme?', 'Compara tu sueldo de Perú con el costo de vivir en otro país'],
   ['cobro-en-dolares', '¿Me alcanza cobrando en dólares?', 'Calcula cuánto te queda en soles viviendo en Perú'],
-  ...alquileres.filter((a) => a.pais !== 'PER').map((a) => [a.id, `¿Me conviene mudarme a ${a.ciudad}?`, CIUDAD]),
 ] as [string, string, string][]
 
 await mkdir('public/og', { recursive: true })

@@ -13,25 +13,6 @@ export const FUENTES = {
     licencia: 'Reproducción permitida citando la fuente',
     atribucion: 'Fuente: BCRP. Alquiler deducido por esta web a partir del precio de venta y el PER',
   },
-  catalunya: {
-    nombre: 'Generalitat de Catalunya, fianzas de alquiler (Incasòl)',
-    url: 'https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/',
-    licencia: "Llicència oberta d'ús d'informació - Catalunya",
-    atribucion: 'Generalitat de Catalunya. Departament de Territori, Habitatge i Transició Ecològica',
-  },
-  zillow: {
-    nombre: 'Zillow Research (ZORI)',
-    url: 'https://www.zillow.com/research/data/',
-    licencia: 'Uso público gratuito con atribución, según Zillow',
-    atribucion: 'Datos de alquiler: Zillow Observed Rent Index (ZORI), Zillow',
-  },
-  statcan: {
-    nombre: 'Statistics Canada, tabla 34-10-0133-01 (CMHC)',
-    url: 'https://www.statcan.gc.ca/en/terms-conditions/open-licence',
-    licencia: 'Statistics Canada Open Licence',
-    // La licencia exige este texto; `{fecha}` se sustituye por la del dato.
-    atribucion: 'Adapted from Statistics Canada, table 34-10-0133-01, {fecha}. This does not constitute an endorsement by Statistics Canada of this product',
-  },
   bancoMundial: {
     nombre: 'Banco Mundial, ICP 2021 y WDI',
     url: 'https://datacatalog.worldbank.org/search/dataset/0066092/international-comparison-program-2021',
@@ -63,19 +44,6 @@ export const DISTRITOS_LIMA = [
   ['Surquillo', 'surquillo', 'PD37958PQ', 'PD41951PQ'],
 ] as const
 
-export const AREAS_ZILLOW = [
-  ['Miami', 'miami', 'Miami, FL'],
-  ['Nueva York', 'nueva-york', 'New York, NY'],
-  ['Los Ángeles', 'los-angeles', 'Los Angeles, CA'],
-] as const
-
-/** El número es el miembro geográfico de la tabla de Statistics Canada. */
-export const AREAS_CANADA = [
-  ['Toronto', 'toronto', 125, 'Toronto'],
-  ['Vancouver', 'vancouver', 184, 'Vancouver'],
-  ['Montreal', 'montreal', 46, 'Montréal'],
-] as const
-
 export const SERIES_ICP: Record<Rubro, string> = {
   alimentos: '1101000',
   alcoholTabaco: '1102000',
@@ -90,10 +58,7 @@ export const SERIES_ICP: Record<Rubro, string> = {
   otros: '9140000',
 }
 
-/** Países sin los que una ciudad completa no se puede calcular. */
-export const PAISES_CON_CIUDAD = ['PER', 'ESP', 'USA', 'CAN'] as const
-
-/** Etapa 1: América y los países de las ciudades completas. */
+/** Etapa 1: España y América. */
 export const PAISES: Record<string, readonly [nombre: string, moneda: string]> = {
   PER: ['Perú', 'PEN'], ESP: ['España', 'EUR'],
   USA: ['Estados Unidos', 'USD'], CAN: ['Canadá', 'CAD'], MEX: ['México', 'MXN'],

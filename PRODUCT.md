@@ -24,7 +24,7 @@ Consulta ocasional, sobre todo desde el teléfono, antes de responder a una ofer
 ## Capabilities and Constraints
 - Se elige distrito, con quién se vive, sueldo neto y destino. Moneda visible: S/, US$ o €.
 - Resultado: costo mensual, lo que queda, sueldo para vivir igual con su rango y veredicto (mejor, parecido, peor, no cubre tus gastos).
-- 8 ciudades con alquiler; 29 países estimados. Gastos y alquiler editables.
+- Origen: distritos de Lima. Destino: 28 países, sin ciudades. El alquiler de allá lo escribe la persona; los demás gastos se estiman y se pueden corregir, los de hoy y los de allá.
 - Todo gratuito, sin base de datos ni cuentas. El sueldo no sale del navegador.
 
 ## Brand Commitments

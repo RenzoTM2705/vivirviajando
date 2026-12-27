@@ -9,7 +9,7 @@ Fase 0, revisión independiente con un subagente que no edita (2026-12-26).
 
 Las observaciones de la segunda se corrigieron después, con pruebas; esa última corrección no pasó por una tercera revisión.
 
-**Abierto:** permisos de Zillow e INEI (`docs/LICENCIAS.md`) y prueba de la tarea mensual en GitHub.
+**Abierto:** condiciones del INEI (`docs/LICENCIAS.md`) y prueba de la tarea mensual en GitHub.
 
 Fase 1, revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 5 MEDIOS y 2 BAJOS. Recalculó aparte los ejemplos y coincidieron.
 
