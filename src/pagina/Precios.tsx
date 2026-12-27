@@ -30,7 +30,7 @@ export function Precios({ destino, nombre, pais, datos, hoy }: { destino: string
     return v.tipo === 'comparacion' ? [{ renta, igual: v.igualLocal.valor, soles: v.igual.valor }] : []
   })
   return (
-    <section className="mt-12 grid items-start gap-x-16 gap-y-10 md:grid-cols-2">
+    <section className="asoma mt-12 grid items-start gap-x-16 gap-y-10 md:grid-cols-2">
       <div>
         <h2>Precios en {pais} frente a Perú</h2>
         <table className="mt-3 w-full border-collapse border-b border-linea">

@@ -282,3 +282,35 @@ test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ p
   await expect(h1(page)).toHaveText('Cómo se calcula')
   expect(errores).toEqual([])
 })
+
+test('un distrito sin dato pide el alquiler y luego calcula', async ({ page }) => {
+  await page.getByLabel('Vives en').selectOption({ label: 'San Juan de Lurigancho' })
+  await expect(h1(page)).toHaveText('Escribe tu alquiler de hoy')
+  await page.getByLabel('Tu alquiler de hoy').fill('900')
+  await expect(h1(page)).toContainText('Necesitas')
+  await expect(page.getByText('Te queda en San Juan de Lurigancho')).toBeVisible()
+})
+
+test('con movimiento reducido nada se anima', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await elegir(page, 'Tengo una oferta')
+  await page.getByText('Cambiar mis otros gastos').click()
+  const activas = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration !== 150).length)
+  expect(activas).toBe(0)
+  await expect(page.getByLabel('Comida')).toBeVisible()
+})
+
+test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) => {
+  await page.goto('/lima-vs-miami')
+  const opaco = () => page.locator('.asoma').evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === '1'))
+  await page.emulateMedia({ media: 'print' })
+  expect(await opaco()).toBe(true)
+})
+
+test('no cita el alquiler estimado si se escribe el propio', async ({ page }) => {
+  const bcrp = page.getByRole('link', { name: /BCRP/ })
+  await expect(bcrp).toHaveCount(1)
+  await page.getByLabel('Tu alquiler de hoy').fill('1500')
+  await expect(bcrp).toHaveCount(0)
+})

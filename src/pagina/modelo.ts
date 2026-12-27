@@ -6,6 +6,7 @@ import {
   calcularCosto, cobroEnDivisa, comparar, costoEn, estimarAlquiler, exacto, gastosDePartida, gastosQueMasCambian,
   MARGEN_ALQUILER, METROS, porFactor, promedioMensual, tasaEntre, type Costo, type Gastos, type Importe, type Perfil, type Veredicto,
 } from '../motor/index.ts'
+import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import { leerNumero } from './numeros.ts'
 
 export type Datos = { alquileres: Alquiler[]; paises: Pais[]; canasta: Canasta; cambio: Cambio }
@@ -91,11 +92,12 @@ export type Lado = {
 type Lugar = { id: string; nombre: string; pais: Pais; alquiler: Alquiler | null }
 
 function buscarLugar(id: string, d: Datos): Lugar {
-  const codigo = id === 'otro' ? 'PER' : id.startsWith('pais/') ? id.slice(5) : null
-  const a = codigo ? null : (d.alquileres.find((x) => x.id === id) ?? null)
+  const a = d.alquileres.find((x) => x.id === id) ?? null
+  const distrito = a ? undefined : DISTRITOS_SIN_ALQUILER.find((x) => x.id === id)
+  const codigo = id === 'otro' || distrito ? 'PER' : id.startsWith('pais/') ? id.slice(5) : null
   const pais = d.paises.find((p) => p.codigo === (codigo ?? a?.pais))
   if (!pais) throw new Error(`Lugar desconocido: ${id}`)
-  return { id, pais, alquiler: a, nombre: id === 'otro' ? 'tu ciudad' : (a?.zona ?? a?.ciudad ?? pais.nombre) }
+  return { id, pais, alquiler: a, nombre: id === 'otro' ? 'tu ciudad' : (distrito?.nombre ?? a?.zona ?? a?.ciudad ?? pais.nombre) }
 }
 
 /** Alquiler que se usará: el escrito, el estimado o ninguno si hay que pedirlo. */

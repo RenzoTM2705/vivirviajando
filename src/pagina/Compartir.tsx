@@ -60,7 +60,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   }
   const secundario = 'min-h-12 rounded-[10px] border border-verde px-5 py-2.5 font-semibold text-verde hover:bg-suave'
   return (
-    <section>
+    <section className="asoma">
       <h2>Comparte el resultado</h2>
       <label className="mt-2 flex min-h-11 items-center gap-3">
         <input type="checkbox" checked={con} onChange={(ev) => setCon(ev.target.checked)} className="size-5 shrink-0" />

@@ -26,3 +26,5 @@ Fase 4 y rediseño «Clara», revisión independiente con un subagente que no ed
 Fase 5, revisión independiente (2026-12-26): **APROBADO CON OBSERVACIONES**, 2 MEDIOS y 8 BAJOS, sin secretos ni correos personales. Corregidos en código los que lo necesitaban; las correcciones no pasaron por una segunda revisión. Quedan por decidir la licencia del código y las condiciones de Zillow e INEI.
 
 **Sin probar:** las tareas en GitHub, el despliegue en Vercel y la renovación diaria del cambio.
+
+Logotipo, 43 distritos y transiciones, revisión independiente (2026-12-26): **APROBADO CON OBSERVACIONES**, 1 MEDIO (secciones en blanco al imprimir) y 4 BAJOS, todos corregidos sin segunda revisión.

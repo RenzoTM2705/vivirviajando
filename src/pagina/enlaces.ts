@@ -1,8 +1,9 @@
 /** Rutas de la web y enlace para compartir. El sueldo solo viaja si la persona lo pide, y siempre tras `#`, que no llega al servidor. */
+import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import { cambiar, GRUPOS, INICIAL, type Datos, type Estado } from './modelo.ts'
+import { slug } from './slug.ts'
 
-export const slug = (nombre: string) =>
-  nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+export { slug }
 
 export const RUTA_COBRO = '/cobro-en-dolares'
 
@@ -47,7 +48,7 @@ export function leerEnlace(hash: string, inicial: Partial<Estado>, d: Datos): Es
     const v = q.get(clave)
     return v !== null && v.length <= 16 ? v : undefined
   }
-  const origen = una('desde', ['otro', ...d.alquileres.filter((a) => a.pais === 'PER').map((a) => a.id)])
+  const origen = una('desde', ['otro', ...d.alquileres.filter((a) => a.pais === 'PER').map((a) => a.id), ...DISTRITOS_SIN_ALQUILER.map((x) => x.id)])
   if (!origen) return null
   const e: Estado = { ...cambiar(INICIAL, inicial), origen }
   e.perfil = una('hogar', ['sola', 'pareja']) ?? e.perfil

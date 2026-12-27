@@ -3,6 +3,7 @@ import { MARGEN_ALQUILER, MARGEN_PRECIOS, METROS } from '../../motor/costo.ts'
 import { CIUDADES, FIJOS, OTROS_PAISES } from '../../pagina/cargar.ts'
 import { rutaDe } from '../../pagina/enlaces.ts'
 import { Fuente } from '../../pagina/Fuente.tsx'
+import { DISTRITOS_SIN_ALQUILER } from '../../pagina/lima.ts'
 import { CAJA, Cabecera, Pie } from '../../pagina/Marco.tsx'
 import { mesYAnio } from '../../pagina/numeros.ts'
 import { metadatos } from '../../pagina/sitio.ts'
@@ -20,7 +21,7 @@ export default function Metodologia() {
   return (
     <>
       <Cabecera />
-      <main className={`${CAJA} py-10 [&_h2]:mt-10 [&_h2]:mb-3 [&_li]:max-w-[70ch] [&_p]:max-w-[70ch] [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5`}>
+      <main className={`${CAJA} entra py-10 [&_h2]:mt-10 [&_h2]:mb-3 [&_li]:max-w-[70ch] [&_p]:max-w-[70ch] [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5`}>
         <h1 className="mb-4 text-[clamp(28px,3.4vw,42px)]">Cómo se calcula</h1>
         <p className="text-lg">Tomamos lo que gastas hoy en Perú, vemos cuánto costaría lo mismo en el destino y le sumamos lo que hoy te sobra, ajustado a los precios de allá.</p>
 
@@ -30,7 +31,8 @@ export default function Metodologia() {
 
         <h2>El alquiler</h2>
         <ul>
-          <li>En Lima se deduce del precio de venta por metro cuadrado de cada distrito, para {METROS.sola}&nbsp;m² si vives solo o sola y {METROS.pareja}&nbsp;m² en pareja.</li>
+          <li>En 12 distritos de Lima se deduce del precio de venta por metro cuadrado que publica el BCRP, para {METROS.sola}&nbsp;m² si vives solo o sola y {METROS.pareja}&nbsp;m² en pareja.</li>
+          <li>De los otros {DISTRITOS_SIN_ALQUILER.length} distritos no hay un dato público que podamos leer: puedes elegirlos, pero el alquiler lo pones tú.</li>
           <li>En las ciudades del extranjero es el dato publicado por cada fuente. No todos miden lo mismo: el de Canadá es de un dormitorio, y los de Barcelona y Estados Unidos, de cualquier tamaño.</li>
           <li>Le damos un margen de entre el {pct(MARGEN_ALQUILER.alta)} y el {pct(MARGEN_ALQUILER.baja)} según lo reciente y directo que sea el dato. Con más de 18 meses deja de usarse y te lo pedimos.</li>
           <li>En los países sin una fuente automática y fiable, el alquiler lo pones tú.</li>
