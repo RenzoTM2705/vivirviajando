@@ -69,6 +69,13 @@ export const esquemaCanasta = z.object({
   nota: z.string().min(1),
 })
 
+/** Datos rechazados por un salto, a la espera de que otra lectura los confirme. */
+export const esquemaPendientes = z.record(
+  z.string(),
+  z.object({ valor: z.number().positive(), fechaConsulta: fecha }),
+)
+
+export type Pendientes = z.infer<typeof esquemaPendientes>
 export type Alquiler = z.infer<typeof esquemaAlquiler>
 export type Pais = z.infer<typeof esquemaPais>
 export type Cambio = z.infer<typeof esquemaCambio>

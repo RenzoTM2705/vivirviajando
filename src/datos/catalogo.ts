@@ -36,7 +36,8 @@ export const FUENTES = {
     nombre: 'Banco Mundial, ICP 2021 y WDI',
     url: 'https://datacatalog.worldbank.org/search/dataset/0066092/international-comparison-program-2021',
     licencia: 'CC BY 4.0',
-    atribucion: 'Fuente: Banco Mundial, International Comparison Program 2021 y World Development Indicators',
+    atribucion:
+      'Fuente: Banco Mundial, International Comparison Program 2021 y World Development Indicators, CC BY 4.0 (creativecommons.org/licenses/by/4.0). Datos modificados: esta web actualiza los precios de 2021 al último año disponible',
   },
   inei: {
     nombre: 'INEI, Evolución de la Pobreza Monetaria 2016-2025, cuadro I.11',
@@ -88,6 +89,9 @@ export const SERIES_ICP: Record<Rubro, string> = {
   restaurantes: '1111000',
   otros: '9140000',
 }
+
+/** Países sin los que una ciudad completa no se puede calcular. */
+export const PAISES_CON_CIUDAD = ['PER', 'ESP', 'USA', 'CAN'] as const
 
 /** Etapa 1: América y los países de las ciudades completas. */
 export const PAISES: Record<string, readonly [nombre: string, moneda: string]> = {

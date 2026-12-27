@@ -215,21 +215,10 @@ Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escr
 
 ## 8. Estructura de datos
 
-```ts
-type Dato = {
-  valor: number
-  moneda: string // código ISO 4217
-  minimo?: number
-  maximo?: number
-  fuente: { nombre: string; url: string; licencia: string }
-  fechaDato: string
-  fechaConsulta: string
-  confianza: 'alta' | 'media' | 'baja'
-}
-```
-
-- `datos/ciudades/*.json`, `datos/paises/*.json`, `datos/impuestos/<pais>-<año>.json`, `datos/cambio.json`.
-- Un esquema de zod valida todo al compilar: un dato sin fuente o fecha detiene la publicación.
+- `datos/alquileres.json`, `datos/paises.json`, `datos/cambio.json` y `datos/canasta-lima.json`. Los tipos están en `src/datos/esquema.ts`.
+- Cada dato guarda su fuente, la fecha a la que corresponde y la fecha en que se leyó. La licencia y la atribución están en `src/datos/catalogo.ts`.
+- Un esquema de zod valida todo al leer y al guardar.
+- Los rangos que verá la persona se calcularán en la Fase 1.
 - Sin base de datos ni cuentas. El sueldo se calcula en el navegador y **no se envía a ningún servidor**.
 - El enlace compartido lleva ciudad y perfil, pero **no el sueldo**, salvo que la persona lo elija. En ese caso va tras `#`, que no llega al servidor.
 
@@ -238,15 +227,17 @@ type Dato = {
 | Dato | Frecuencia | Cómo |
 |---|---|---|
 | Tipo de cambio | Diaria (desde la Fase 3) | El servidor lo consulta y lo guarda en caché; `datos/cambio.json` es el respaldo mensual |
-| Alquileres | Revisión mensual | Tarea programada; solo cambia si hay dato nuevo |
+| Alquileres | Revisión mensual | Tarea programada; también renueva la fecha de lectura |
 | Precios y ajuste por país | Revisión mensual | La misma tarea |
 
 **Protecciones**
 1. Todo dato nuevo se valida antes de sustituir al anterior: formato, moneda, fecha y tamaño del cambio.
 2. Un salto anormal se rechaza (más del 10 % en una semana o del 25 % en un plazo mayor para el cambio; más del 25 % en un alquiler) y se conserva el último valor válido.
 3. Si una fuente falla, la página sigue funcionando y muestra la fecha del dato que usa.
-4. Un alquiler con más de 18 meses deja de usarse: la ciudad baja sola a país estimado.
-5. Un fallo de la tarea genera un aviso en GitHub.
+4. Un salto se acepta si otra lectura, al menos 20 días después, lo repite. Si es de más del doble o menos de la mitad, hace falta revisarlo a mano.
+5. Los países solo avanzan de año cuando están todos; si no, se conserva el conjunto anterior.
+6. Un alquiler con más de 18 meses se marca como vencido; en la Fase 1 la ciudad bajará sola a país estimado.
+7. Un fallo de la tarea genera un aviso en GitHub.
 
 Una fuente puede cambiar de formato o desaparecer; entonces haría falta tocar código para recuperarla. Mientras tanto, la página muestra menos datos, no datos falsos.
 

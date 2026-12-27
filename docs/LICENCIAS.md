@@ -14,8 +14,8 @@ Revisado el 2026-12-26. El texto que debe mostrar la página está en `src/datos
 
 ## Por confirmar antes de publicar
 
-- **Zillow:** su página de datos declara el uso gratuito, pero remite a unos términos generales que no se pudieron leer (la web muestra un control antirrobots). Hay que leerlos a mano. Si no lo permiten, las tres ciudades pasan a país estimado.
-- **INEI:** no se encontró una licencia expresa en la ficha del informe.
+- **Zillow:** su página de datos declara el uso gratuito, pero remite a unos términos generales que no se pudieron leer (la web muestra un control antirrobots). Una guía externa afirma que una versión de 2019 pedía atribución y uso no comercial; este proyecto cumpliría ambas. Hay que leerlos a mano. Si no lo permiten, las tres ciudades pasan a país estimado.
+- **INEI:** no se encontró una licencia expresa y al menos un libro suyo prohíbe reproducir la obra. Aquí solo se citan 13 cifras con su fuente. Alternativa si no se acepta: el gasto por rubro de Perú del Banco Mundial (CC BY 4.0), que es nacional y de 2021.
 
 ## Alternativas descartadas
 

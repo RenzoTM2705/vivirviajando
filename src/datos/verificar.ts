@@ -1,8 +1,18 @@
 import { leer } from './almacen.ts'
-import { FUENTES } from './catalogo.ts'
-import { alquilerVigente } from './proteccion.ts'
+import { AREAS_CANADA, AREAS_ZILLOW, DISTRITOS_LIMA, FUENTES, PAISES, PAISES_CON_CIUDAD } from './catalogo.ts'
+import { alquilerVigente, diasEntre, problemaAlquiler, problemaPais } from './proteccion.ts'
 
-/** Comprueba lo guardado como conjunto. Devuelve los problemas que impiden publicar. */
+const IDS_ESPERADOS = [
+  'barcelona',
+  ...DISTRITOS_LIMA.map((d) => `lima/${d[1]}`),
+  ...AREAS_ZILLOW.map((a) => a[1]),
+  ...AREAS_CANADA.map((a) => a[1]),
+]
+
+/**
+ * Comprueba lo guardado como conjunto. Los errores impiden publicar; los avisos señalan
+ * datos que faltan o envejecen, sin impedir que se publique el resto.
+ */
 export async function verificar(carpeta: string, hoy: string): Promise<{ errores: string[]; avisos: string[] }> {
   const errores: string[] = []
   const avisos: string[] = []
@@ -13,31 +23,32 @@ export async function verificar(carpeta: string, hoy: string): Promise<{ errores
   if (!alquileres || !paises || !cambio || !canasta) return { errores: ['Falta algún archivo de datos'], avisos }
 
   const conocida = (id: string) => id in FUENTES
-  const codigos = new Set(paises.map((p) => p.codigo))
-  const peru = paises.find((p) => p.codigo === 'PER')
-  if (!peru) errores.push('Falta Perú')
-
-  const ids = new Set<string>()
+  const ids = alquileres.map((a) => a.id)
+  for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) errores.push(`${id}: repetido`)
+  for (const id of ids.filter((x) => !IDS_ESPERADOS.includes(x))) errores.push(`${id}: ciudad fuera del catálogo`)
+  for (const id of IDS_ESPERADOS.filter((x) => !ids.includes(x))) avisos.push(`${id}: sin alquiler`)
   for (const a of alquileres) {
-    if (ids.has(a.id)) errores.push(`${a.id}: repetido`)
-    ids.add(a.id)
     if (!conocida(a.fuente)) errores.push(`${a.id}: fuente desconocida`)
-    if (!codigos.has(a.pais)) errores.push(`${a.id}: sin precios de ${a.pais}`)
+    const problema = problemaAlquiler(a, hoy)
+    if (problema) errores.push(`${a.id}: ${problema}`)
     if (!alquilerVigente(a, hoy)) avisos.push(`${a.id}: alquiler vencido, pasa a país estimado`)
   }
 
-  const usd = cambio.tasas.USD?.valor
-  if (!usd || !cambio.tasas.EUR) errores.push('Falta el dólar o el euro')
+  const codigos = paises.map((p) => p.codigo)
+  for (const c of PAISES_CON_CIUDAD.filter((x) => !codigos.includes(x))) errores.push(`${c}: faltan sus precios`)
+  for (const c of Object.keys(PAISES).filter((x) => !codigos.includes(x))) avisos.push(`${c}: sin precios`)
+  if (new Set(codigos).size !== codigos.length) errores.push('Hay países repetidos')
+  if (new Set(paises.map((p) => p.anioAjuste)).size > 1) errores.push('Hay países de años distintos')
+
+  if (!cambio.tasas.USD || !cambio.tasas.EUR) errores.push('Falta el dólar o el euro')
+  for (const [m, t] of Object.entries(cambio.tasas)) {
+    if (diasEntre(hoy, t.fechaDato) > 4) errores.push(`${m}: fecha futura`)
+    if (diasEntre(t.fechaDato, hoy) > 60) avisos.push(`${m}: tipo de cambio del ${t.fechaDato}`)
+  }
   for (const p of paises) {
     if (!conocida(p.fuente)) errores.push(`${p.codigo}: fuente desconocida`)
-    if (peru && p.anioAjuste !== peru.anioAjuste) errores.push(`${p.codigo}: año distinto al de Perú`)
-    const tasa = p.moneda === 'PEN' ? 1 : cambio.tasas[p.moneda]?.valor
-    if (!tasa) errores.push(`${p.codigo}: sin tipo de cambio de ${p.moneda}`)
-    else if (usd) {
-      // Nivel de precios frente a EE. UU.: fuera de este margen, la moneda está mal asignada o cambió.
-      const nivel = (p.ppp.alimentos * p.ajuste) / (tasa / usd)
-      if (nivel < 0.2 || nivel > 2.5) errores.push(`${p.codigo}: nivel de precios imposible (${nivel.toFixed(2)})`)
-    }
+    const problema = problemaPais(p, cambio.tasas)
+    if (problema) errores.push(`${p.codigo}: ${problema}`)
   }
 
   const suma = Object.values(canasta.rubros).reduce((a, b) => a + b, canasta.vivienda)

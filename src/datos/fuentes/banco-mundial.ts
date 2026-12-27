@@ -33,12 +33,17 @@ export function leerIcp(datos: unknown, serie: string): Map<string, number> {
   return salida
 }
 
-/** Último año con dato para Perú: todos los países se comparan en ese mismo año. */
-export function leerAjuste(datos: unknown): { anio: number; ajuste: Map<string, number> } {
+/**
+ * Último año en que están todos los países pedidos, para compararlos en el mismo año.
+ * Mientras un año nuevo esté incompleto se sigue usando el anterior.
+ */
+export function leerAjuste(datos: unknown, codigos: readonly string[]): { anio: number; ajuste: Map<string, number> } {
   const filas = respuestaAjuste.parse(datos)[1].filter((f) => f.value)
-  const anio = Math.max(...filas.filter((f) => f.countryiso3code === 'PER').map((f) => f.date))
-  if (!Number.isFinite(anio) || anio < ANIO_BASE) throw new Error('Sin ajuste para Perú')
   const valor = (p: string, a: number) => filas.find((f) => f.countryiso3code === p && f.date === a)?.value
+  const anio = [...new Set(filas.map((f) => f.date))]
+    .sort((a, b) => b - a)
+    .find((a) => a >= ANIO_BASE && codigos.every((c) => valor(c, a)))
+  if (!anio) throw new Error('Ningún año tiene datos de todos los países')
   const ajuste = new Map<string, number>()
   for (const p of new Set(filas.map((f) => f.countryiso3code))) {
     const base = valor(p, ANIO_BASE)
@@ -59,7 +64,7 @@ export async function obtenerPaises(hoy: string, alFallar: (id: string, e: unkno
     }),
     pedirJson(`${API}/country/${lista}/indicator/PA.NUS.PRVT.PP?format=json&date=${ANIO_BASE}:${hoy.slice(0, 4)}&per_page=2000`),
   ])
-  const { anio, ajuste } = leerAjuste(crudo)
+  const { anio, ajuste } = leerAjuste(crudo, codigos)
   return codigos.flatMap((codigo): Pais[] => {
     const [nombre, moneda] = PAISES[codigo]!
     const faltan = icp.filter(([, m]) => !m.has(codigo)).map(([r]) => r)

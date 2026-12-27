@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { leerAjuste, leerIcp } from '../src/datos/fuentes/banco-mundial.ts'
-import { deducirAlquiler, finDeTrimestre, leerSerie } from '../src/datos/fuentes/bcrp.ts'
+import { deducirAlquiler, finDeTrimestre, leerSeries } from '../src/datos/fuentes/bcrp.ts'
 import { leerCambio } from '../src/datos/fuentes/cambio.ts'
 import { leerCanada } from '../src/datos/fuentes/canada.ts'
 import { leerBarcelona } from '../src/datos/fuentes/catalunya.ts'
 import { columnas, leerZillow } from '../src/datos/fuentes/zillow.ts'
 
 const HOY = '2026-12-26'
-const serie = (name: string, periods: [string, string][]) => ({
-  config: { series: [{ name }] },
-  periods: periods.map(([n, v]) => ({ name: n, values: [v] })),
+const VENTA = 'Venta de departamentos por distrito (dólares corrientes por m2) - '
+const PER = 'Indicador Precio de Venta/Alquiler Anual  - PER - '
+const serie = (nombres: string[], periods: [string, ...string[]][]) => ({
+  config: { series: nombres.map((name) => ({ name })) },
+  periods: periods.map(([name, ...values]) => ({ name, values })),
 })
 
 describe('BCRP', () => {
@@ -17,15 +19,20 @@ describe('BCRP', () => {
     expect(finDeTrimestre('T3.26')).toBe('2026-09-30')
     expect(() => finDeTrimestre('Set.26')).toThrow()
   })
-  it('omite «n.d.» y usa el último trimestre común', () => {
-    const v = leerSerie(serie('Venta - Lince', [['T2.26', '2400'], ['T3.26', '2600']]), 'Lince', 'venta')
-    const p = leerSerie(serie('PER - Lince', [['T2.26', '20'], ['T3.26', 'n.d.']]), 'Lince', 'per')
-    expect(deducirAlquiler(v, p)).toEqual({ valor: 10, fechaDato: '2026-06-30' })
+  it('asigna cada columna por su nombre, sin fiarse del orden', () => {
+    const d = leerSeries(serie([`${VENTA}La Molina `, `${VENTA}Lince`], [['T3.26', '1592', '2322']]), 'venta')
+    expect(d.get('Lince')!.get('2026-09-30')).toBe(2322)
+    expect(d.get('La Molina')!.get('2026-09-30')).toBe(1592)
   })
-  it('rechaza un distrito o un tipo que no corresponde', () => {
-    const d = serie('Venta - Surco', [['T3.26', '2000']])
-    expect(() => leerSerie(d, 'Lince', 'venta')).toThrow(/no es de Lince/)
-    expect(() => leerSerie(d, 'Surco', 'per')).toThrow(/no es de tipo per/)
+  it('omite «n.d.» y usa el último trimestre común', () => {
+    const v = leerSeries(serie([`${VENTA}Lince`], [['T2.26', '2400'], ['T3.26', '2600']]), 'venta')
+    const p = leerSeries(serie([`${PER}Lince`], [['T2.26', '20'], ['T3.26', 'n.d.']]), 'per')
+    expect(deducirAlquiler(v.get('Lince')!, p.get('Lince')!)).toEqual({ valor: 10, fechaDato: '2026-06-30' })
+  })
+  it('rechaza otro tipo de serie, otra unidad o columnas de menos', () => {
+    expect(() => leerSeries(serie([`${VENTA}Surco`], [['T3.26', '1']]), 'per')).toThrow(/inesperada/)
+    expect(() => leerSeries(serie(['Venta de departamentos por distrito (soles por m2) - Surco'], [['T3.26', '1']]), 'venta')).toThrow()
+    expect(() => leerSeries(serie([`${VENTA}Surco`, `${VENTA}Lince`], [['T3.26', '1']]), 'venta')).toThrow(/columnas/)
   })
 })
 
@@ -34,6 +41,10 @@ describe('Barcelona', () => {
   it('ignora los acumulados y toma el último trimestre', () => {
     const r = leerBarcelona([f('2026', 'gener-juny', '1'), f('2025', 'octubre-desembre', '1160.99'), f('2026', 'abril-juny', '1140.89')], HOY)
     expect(r).toMatchObject({ valor: 1140.89, fechaDato: '2026-06-30' })
+  })
+  it('una fila incompleta no invalida las demás', () => {
+    const r = leerBarcelona([{ codi_territorial: '08019', any: '2026', periode: 'juliol-setembre' }, f('2026', 'abril-juny', '1140')], HOY)
+    expect(r.fechaDato).toBe('2026-06-30')
   })
   it('falla sin trimestres', () => expect(() => leerBarcelona([], HOY)).toThrow())
 })
@@ -58,7 +69,7 @@ describe('Canadá', () => {
       object: { coordinate: `${area}.4.2.0.0.0.0.0.0.0`, vectorDataPoint: [{ refPerRaw: '2026-10-01', value }] },
     })
     const fallos: string[] = []
-    const r = leerCanada([s(125, 1748), s(184, null), s(46, 1262)], HOY, (id) => void fallos.push(id))
+    const r = leerCanada([s(125, 1748), { ...s(184, 1), status: 'FAILED' }, s(46, 1262)], HOY, (id) => void fallos.push(id))
     expect(r.map((a) => a.id)).toEqual(['toronto', 'montreal'])
     expect(fallos).toEqual(['vancouver'])
   })
@@ -66,14 +77,16 @@ describe('Canadá', () => {
 
 describe('Banco Mundial', () => {
   const p = (countryiso3code: string, date: string, value: number | null) => ({ countryiso3code, date, value })
-  it('compara todos los países en el último año de Perú', () => {
-    const r = leerAjuste([{ pages: 1 }, [
-      p('PER', '2021', 2), p('PER', '2025', 2.2), p('PER', '2026', null),
-      p('ESP', '2021', 1), p('ESP', '2025', 0.9), p('ESP', '2026', 0.5), p('ARG', '2021', 43),
-    ]])
+  it('usa el último año en que están todos los países pedidos', () => {
+    const filas = [
+      p('PER', '2021', 2), p('PER', '2025', 2.2), p('PER', '2026', 2.3),
+      p('ESP', '2021', 1), p('ESP', '2025', 0.9), p('ESP', '2026', null),
+    ]
+    const r = leerAjuste([{ pages: 1 }, filas], ['PER', 'ESP'])
     expect(r.anio).toBe(2025)
-    expect(r.ajuste.get('ESP')).toBeCloseTo(0.9)
-    expect(r.ajuste.has('ARG')).toBe(false)
+    expect(r.ajuste.get('PER')).toBeCloseTo(1.1)
+    expect(leerAjuste([{ pages: 1 }, [...filas, p('ESP', '2026', 0.8)].filter((f) => f.value)], ['PER', 'ESP']).anio).toBe(2026)
+    expect(() => leerAjuste([{ pages: 1 }, filas], ['PER', 'ARG'])).toThrow()
   })
   it('rechaza una serie distinta de la pedida', () => {
     const d = { pages: 1, source: { data: [{ variable: [{ concept: 'Series', id: '1' }, { concept: 'Country', id: 'PER' }], value: 1 }] } }

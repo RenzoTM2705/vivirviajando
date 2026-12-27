@@ -2,14 +2,12 @@ import { z } from 'zod'
 import type { Alquiler } from '../esquema.ts'
 import { pedirJson } from '../red.ts'
 
-const respuesta = z.array(
-  z.object({
-    codi_territorial: z.literal('08019'),
-    any: z.coerce.number().int(),
-    periode: z.string(),
-    renda: z.coerce.number().positive(),
-  }),
-)
+const fila = z.object({
+  codi_territorial: z.literal('08019'),
+  any: z.coerce.number().int(),
+  periode: z.string(),
+  renda: z.coerce.number().positive(),
+})
 
 /** Solo trimestres sueltos: el conjunto también trae acumulados como «gener-juny». */
 const TRIMESTRES: Record<string, string> = {
@@ -20,8 +18,10 @@ const TRIMESTRES: Record<string, string> = {
 }
 
 export function leerBarcelona(datos: unknown, hoy: string): Alquiler {
-  const filas = respuesta
+  const filas = z
+    .array(z.unknown())
     .parse(datos)
+    .flatMap((f) => fila.safeParse(f).data ?? [])
     .flatMap((f) => {
       const fin = TRIMESTRES[f.periode]
       return fin ? [{ fechaDato: `${f.any}-${fin}`, valor: f.renda }] : []

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { actualizar, type Obtenedores } from '../src/datos/actualizar.ts'
 import { leer } from '../src/datos/almacen.ts'
+import type { Alquiler, Pais } from '../src/datos/esquema.ts'
 import { verificar } from '../src/datos/verificar.ts'
 
 const HOY = '2026-12-26'
@@ -46,13 +47,50 @@ it('actualiza lo válido aunque otra fuente falle o traiga un salto', async () =
   expect(avisos.some((a) => a.startsWith('barcelona: rechazado, salto'))).toBe(true)
 })
 
-it('no mezcla países de años distintos', async () => {
+it('un salto real entra cuando una lectura posterior lo confirma', async () => {
+  const previo = (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!
+  const lectura = (valor: number): Obtenedores => ({ ...todoCaido, alquileres: { a: async () => [{ ...previo, valor }] } })
+  const valor = async () => (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!.valor
+  await actualizar(carpeta, '2026-12-26', lectura(1500))
+  await actualizar(carpeta, '2027-01-03', lectura(1500))
+  expect(await valor()).toBe(previo.valor)
+  await actualizar(carpeta, '2027-02-03', lectura(1510))
+  expect(await valor()).toBe(1510)
+  expect(await leer(carpeta, 'pendientes.json')).toEqual({})
+})
+
+const conPaises = async (cambiar: (p: Pais[]) => Pais[]) => {
   const previos = (await leer(carpeta, 'paises.json'))!
-  const nuevos = previos.filter((p) => p.codigo !== 'CHL').map((p) => ({ ...p, anioAjuste: 2026 }))
-  await actualizar(carpeta, HOY, { ...todoCaido, paises: async () => nuevos })
-  const r = (await leer(carpeta, 'paises.json'))!
-  expect(r.some((p) => p.codigo === 'CHL')).toBe(false)
-  expect(new Set(r.map((p) => p.anioAjuste))).toEqual(new Set([2026]))
+  const avisos = await actualizar(carpeta, HOY, { ...todoCaido, paises: async () => cambiar(structuredClone(previos)) })
+  return { previos, avisos, nuevos: (await leer(carpeta, 'paises.json'))! }
+}
+const anio = (ps: Pais[], anioAjuste: number) => ps.map((p) => ({ ...p, anioAjuste }))
+
+it('avanza de año solo si llegan todos los países', async () => {
+  const falta = await conPaises((ps) => anio(ps, 2026).filter((p) => p.codigo !== 'CHL'))
+  expect(falta.nuevos).toEqual(falta.previos)
+  expect(falta.avisos.join()).toMatch(/faltan CHL/)
+  const completo = await conPaises((ps) => anio(ps, 2026))
+  expect(completo.nuevos.every((p) => p.anioAjuste === 2026)).toBe(true)
+})
+
+it('no retrocede de año', async () => {
+  const r = await conPaises((ps) => anio(ps, 2023))
+  expect(r.nuevos).toEqual(r.previos)
+  expect(r.avisos.join()).toMatch(/anterior a 2025/)
+})
+
+it('rechaza saltos en cualquier rubro o en el ajuste y conserva ese país', async () => {
+  const r = await conPaises((ps) => ps.map((p) => {
+    if (p.codigo === 'ESP') return { ...p, ppp: { ...p.ppp, restaurantes: p.ppp.restaurantes * 1.5 } }
+    if (p.codigo === 'USA') return { ...p, ajuste: p.ajuste * 1.6 }
+    if (p.codigo === 'PER') return { ...p, ajuste: p.ajuste * 1.01 }
+    return p
+  }))
+  const de = (ps: Pais[], c: string) => ps.find((p) => p.codigo === c)!
+  expect(de(r.nuevos, 'ESP')).toEqual(de(r.previos, 'ESP'))
+  expect(de(r.nuevos, 'USA')).toEqual(de(r.previos, 'USA'))
+  expect(de(r.nuevos, 'PER').ajuste).toBeCloseTo(de(r.previos, 'PER').ajuste * 1.01)
 })
 
 it('un archivo dañado detiene la actualización en vez de sobrescribirse', async () => {
@@ -61,9 +99,28 @@ it('un archivo dañado detiene la actualización en vez de sobrescribirse', asyn
   expect(await texto('alquileres.json')).toBe('{')
 })
 
-it('detecta una moneda mal asignada', async () => {
+it.each([['CAN', 'USD'], ['ESP', 'USD'], ['BLZ', 'USD'], ['CHL', 'USD']])('detecta %s con la moneda %s', async (c, m) => {
   const p = (await leer(carpeta, 'paises.json'))!
-  p.find((x) => x.codigo === 'CHL')!.moneda = 'USD'
+  p.find((x) => x.codigo === c)!.moneda = m
   await writeFile(join(carpeta, 'paises.json'), JSON.stringify(p))
-  expect((await verificar(carpeta, HOY)).errores[0]).toMatch(/CHL: nivel de precios imposible/)
+  expect((await verificar(carpeta, HOY)).errores).toEqual([`${c}: moneda inesperada (${m})`])
+})
+
+it('detecta alquileres imposibles, futuros o ausentes', async () => {
+  const a = (await leer(carpeta, 'alquileres.json'))!.find((x) => x.id === 'barcelona')!
+  const con = async (c: Partial<Alquiler>) => {
+    await writeFile(join(carpeta, 'alquileres.json'), JSON.stringify([{ ...a, ...c }]))
+    return verificar(carpeta, HOY)
+  }
+  expect((await con({ moneda: 'PEN' })).errores[0]).toMatch(/moneda/)
+  expect((await con({ valor: 9 })).errores[0]).toMatch(/imposible/)
+  expect((await con({ fechaDato: '2030-01-01' })).errores[0]).toMatch(/futura/)
+  expect((await con({})).avisos).toContain('miami: sin alquiler')
+})
+
+it('avisa si el tipo de cambio es antiguo', async () => {
+  const c = (await leer(carpeta, 'cambio.json'))!
+  c.tasas.USD!.fechaDato = '2023-01-02'
+  await writeFile(join(carpeta, 'cambio.json'), JSON.stringify(c))
+  expect((await verificar(carpeta, HOY)).avisos).toEqual(['USD: tipo de cambio del 2023-01-02'])
 })

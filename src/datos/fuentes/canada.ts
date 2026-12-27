@@ -10,15 +10,13 @@ const dimension = z.object({
   member: z.array(z.object({ memberId: z.number(), memberNameEn: z.string() })),
 })
 const metadatos = z.tuple([z.object({ object: z.object({ dimension: z.array(dimension).length(3) }) })])
-const datosSerie = z.array(
-  z.object({
-    status: z.literal('SUCCESS'),
-    object: z.object({
-      coordinate: z.string(),
-      vectorDataPoint: z.array(z.object({ refPerRaw: z.iso.date(), value: z.number().nullable() })),
-    }),
+const datosSerie = z.object({
+  status: z.literal('SUCCESS'),
+  object: z.object({
+    coordinate: z.string(),
+    vectorDataPoint: z.array(z.object({ refPerRaw: z.iso.date(), value: z.number().nullable() })),
   }),
-)
+})
 
 /** Edificios de apartamentos de seis viviendas o más (4), un dormitorio (2). */
 const coordenada = (area: number) => `${area}.4.2.0.0.0.0.0.0.0`
@@ -36,7 +34,7 @@ export function comprobarCodigos(meta: unknown) {
 }
 
 export function leerCanada(datos: unknown, hoy: string, alFallar: (id: string, e: unknown) => void): Alquiler[] {
-  const series = datosSerie.parse(datos)
+  const series = z.array(z.unknown()).parse(datos).flatMap((s) => datosSerie.safeParse(s).data ?? [])
   return AREAS_CANADA.flatMap(([ciudad, id, area]): Alquiler[] => {
     const puntos = series.find((s) => s.object.coordinate === coordenada(area))?.object.vectorDataPoint ?? []
     const u = puntos.filter((p) => p.value !== null && p.value > 0).sort((a, b) => a.refPerRaw.localeCompare(b.refPerRaw)).at(-1)

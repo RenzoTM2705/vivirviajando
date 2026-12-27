@@ -18,6 +18,6 @@ tests/muestra     copia fija de datos reales para las pruebas
 ## Decisiones técnicas
 | Decisión | Motivo | Fecha |
 |---|---|---|
-| Una serie del BCRP por consulta, con el nombre comprobado | Con varias series, la API las devuelve en otro orden | 2026-12-26 |
-| Todos los países se comparan en el último año disponible de Perú | Mezclar años daría una comparación falsa | 2026-12-26 |
-| `verificar` rechaza niveles de precios imposibles | Detecta monedas mal asignadas o redenominadas | 2026-12-26 |
+| Las series del BCRP se piden juntas y se identifican por su nombre | La API las devuelve en otro orden y, con muchas consultas seguidas, responde HTML | 2026-12-26 |
+| Todos los países se comparan en el último año en que están todos | Mezclar años daría una comparación falsa | 2026-12-26 |
+| La moneda de cada país se compara con el catálogo y cada rubro con un margen amplio | Detecta cambios de unidad o de moneda | 2026-12-26 |

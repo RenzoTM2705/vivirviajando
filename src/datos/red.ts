@@ -3,8 +3,8 @@ const CABECERAS = { 'User-Agent': 'comparador-costo-vida/1.0' }
 
 type Opciones = { cuerpo?: unknown; intentos?: number; esperaMs?: number; limiteMs?: number }
 
-export async function pedirTexto(url: string, o: Opciones = {}): Promise<string> {
-  const { cuerpo, intentos = 3, esperaMs = 1000, limiteMs = 30_000 } = o
+async function pedir<T>(url: string, o: Opciones, leer: (texto: string) => T): Promise<T> {
+  const { cuerpo, intentos = 3, esperaMs = 3000, limiteMs = 30_000 } = o
   let ultimo: unknown
   for (let i = 0; i < intentos; i++) {
     if (i > 0) await new Promise((r) => setTimeout(r, esperaMs * i))
@@ -16,7 +16,7 @@ export async function pedirTexto(url: string, o: Opciones = {}): Promise<string>
         signal: AbortSignal.timeout(limiteMs),
       })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      return await r.text()
+      return leer(await r.text())
     } catch (e) {
       ultimo = e
     }
@@ -24,14 +24,17 @@ export async function pedirTexto(url: string, o: Opciones = {}): Promise<string>
   throw new Error(`Sin respuesta válida de ${new URL(url).host}: ${String(ultimo)}`)
 }
 
-export async function pedirJson(url: string, o?: Opciones): Promise<unknown> {
-  const texto = await pedirTexto(url, o)
-  try {
-    return JSON.parse(texto)
-  } catch {
-    throw new Error(`${new URL(url).host} no devolvió JSON`)
-  }
-}
+export const pedirTexto = (url: string, o: Opciones = {}) => pedir(url, o, (t) => t)
+
+/** Algunos servidores responden 200 con una página HTML: se trata como fallo y se reintenta. */
+export const pedirJson = (url: string, o: Opciones = {}): Promise<unknown> =>
+  pedir(url, o, (t) => {
+    try {
+      return JSON.parse(t) as unknown
+    } catch {
+      throw new Error('la respuesta no es JSON')
+    }
+  })
 
 /** Ejecuta tareas con un máximo de peticiones simultáneas. */
 export async function enGrupos<T, R>(lista: readonly T[], tope: number, f: (x: T) => Promise<R>): Promise<R[]> {

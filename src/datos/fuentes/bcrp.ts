@@ -1,14 +1,18 @@
 import { z } from 'zod'
 import type { Alquiler } from '../esquema.ts'
 import { DISTRITOS_LIMA } from '../catalogo.ts'
-import { enGrupos, pedirJson } from '../red.ts'
+import { pedirJson } from '../red.ts'
 
 const respuesta = z.object({
-  config: z.object({ series: z.array(z.object({ name: z.string() })).length(1) }),
-  periods: z.array(z.object({ name: z.string(), values: z.array(z.string()).length(1) })).min(1),
+  config: z.object({ series: z.array(z.object({ name: z.string() })).min(1) }),
+  periods: z.array(z.object({ name: z.string(), values: z.array(z.string()) })).min(1),
 })
 
 const FIN_TRIMESTRE = ['03-31', '06-30', '09-30', '12-31']
+const TITULOS = {
+  venta: /^Venta de departamentos por distrito \(dólares corrientes por m2\) - (.+)$/,
+  per: /^Indicador Precio de Venta\/Alquiler Anual\s+- PER - (.+)$/,
+}
 
 export function finDeTrimestre(periodo: string): string {
   const m = /^T([1-4])\.(\d{2})$/.exec(periodo)
@@ -17,19 +21,23 @@ export function finDeTrimestre(periodo: string): string {
 }
 
 /**
- * Se pide una serie por consulta: con varias, el BCRP las devuelve en otro orden.
- * El nombre se comprueba para no asignar un distrito equivocado.
+ * Valores por distrito y trimestre. El BCRP devuelve las series en su propio orden, no
+ * en el pedido: cada columna se identifica por su nombre, que incluye unidad y distrito.
  */
-export function leerSerie(datos: unknown, distrito: string, tipo: 'venta' | 'per'): Map<string, number> {
-  const d = respuesta.parse(datos)
-  const nombre = d.config.series[0]!.name
-  if (!nombre.includes(distrito)) throw new Error(`La serie «${nombre}» no es de ${distrito}`)
-  if (/PER/.test(nombre) !== (tipo === 'per')) throw new Error(`La serie «${nombre}» no es de tipo ${tipo}`)
-  const salida = new Map<string, number>()
-  for (const p of d.periods) {
-    const v = Number(p.values[0])
-    if (Number.isFinite(v) && v > 0) salida.set(finDeTrimestre(p.name), v) // «n.d.» se omite
-  }
+export function leerSeries(datos: unknown, tipo: keyof typeof TITULOS): Map<string, Map<string, number>> {
+  const { config, periods } = respuesta.parse(datos)
+  const salida = new Map<string, Map<string, number>>()
+  config.series.forEach(({ name }, i) => {
+    const distrito = TITULOS[tipo].exec(name.trim())?.[1]
+    if (!distrito) throw new Error(`Serie inesperada del BCRP: «${name.trim()}»`)
+    const valores = new Map<string, number>()
+    for (const p of periods) {
+      if (p.values.length !== config.series.length) throw new Error('El BCRP devolvió columnas de menos o de más')
+      const v = Number(p.values[i])
+      if (Number.isFinite(v) && v > 0) valores.set(finDeTrimestre(p.name), v) // «n.d.» se omite
+    }
+    salida.set(distrito, valores)
+  })
   return salida
 }
 
@@ -40,24 +48,25 @@ export function deducirAlquiler(venta: Map<string, number>, per: Map<string, num
   return { valor: venta.get(fechaDato)! / per.get(fechaDato)! / 12, fechaDato }
 }
 
+/** Solo dos consultas: con muchas seguidas, el BCRP deja de responder con datos. */
 export async function obtenerLima(hoy: string, alFallar: (id: string, e: unknown) => void): Promise<Alquiler[]> {
   const anio = Number(hoy.slice(0, 4))
-  const serie = (c: string) =>
-    pedirJson(`https://estadisticas.bcrp.gob.pe/estadisticas/series/api/${c}/json/${anio - 2}-1/${anio}-4`)
-  const filas = await enGrupos(DISTRITOS_LIMA, 4, async ([zona, id, cVenta, cPer]): Promise<Alquiler | null> => {
+  const series = (codigos: string[]) =>
+    pedirJson(`https://estadisticas.bcrp.gob.pe/estadisticas/series/api/${codigos.join('-')}/json/${anio - 2}-1/${anio}-4`)
+  const venta = leerSeries(await series(DISTRITOS_LIMA.map((d) => d[2])), 'venta')
+  const per = leerSeries(await series(DISTRITOS_LIMA.map((d) => d[3])), 'per')
+  return DISTRITOS_LIMA.flatMap(([zona, id]): Alquiler[] => {
     try {
-      const [v, p] = await Promise.all([serie(cVenta), serie(cPer)])
-      const { valor, fechaDato } = deducirAlquiler(leerSerie(v, zona, 'venta'), leerSerie(p, zona, 'per'))
-      return {
+      const { valor, fechaDato } = deducirAlquiler(venta.get(zona) ?? new Map(), per.get(zona) ?? new Map())
+      return [{
         id: `lima/${id}`, ciudad: 'Lima', zona, pais: 'PER', moneda: 'USD', unidad: 'm2',
         valor: Math.round(valor * 100) / 100,
         mide: 'Alquiler mensual por m² deducido del precio de venta anunciado y del PER',
         confianzaBase: 'baja', fuente: 'bcrp', fechaDato, fechaConsulta: hoy,
-      }
+      }]
     } catch (e) {
       alFallar(`lima/${id}`, e)
-      return null
+      return []
     }
   })
-  return filas.filter((f) => f !== null)
 }
