@@ -313,7 +313,7 @@ Cada fase necesita aprobación antes de empezar. Las fases 0 a 5 completan la et
 ## 11. Decisiones pendientes
 
 1. Nombre definitivo. No bloquea la Fase 0.
-2. Dirección visual, en la Fase 2.
+2. Dirección visual: resuelta, ver [DESIGN.md](../DESIGN.md).
 
 ## 12. Fuentes consultadas
 
