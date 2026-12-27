@@ -1,6 +1,10 @@
 # ¿Me conviene mudarme? Planificación de datos y producto
 
-> Nombre provisional: **me-mudo**. Fecha: 2026-12-26. Estado: propuesta pendiente de aprobación; no hay código.
+> Nombre: **VivirViajando** (antes, me-mudo). Fecha: 2026-12-26. Estado: Fase 0 aprobada.
+>
+> **Cambio del 2026-12-26:** se compara Perú con otro país, sin ciudades ni distritos, y la persona escribe los dos alquileres. Lo que este documento dice de Lima, de las demás ciudades y de sus fuentes (BCRP incluido) ya no se aplica.
+>
+> Gasto por persona al mes en Perú, 2025, en soles (INEI, cuadro I.11, total nacional): alimentos 228, restaurantes 102, salud 67, transporte 62, otros 35, educación 34, comunicaciones 27, muebles 27, ropa 26, ocio 25, alcohol y tabaco 1; vivienda 176; total 809. Personas por hogar: 3,2, deducido del mismo informe (4,1 en hogares pobres, 25,7 % de la población, y 3,0 en los demás).
 
 ## 1. Qué responde la página
 
@@ -62,7 +66,7 @@ La regla es: **una ciudad solo es «completa» si su alquiler se obtiene automá
 
 | Nivel | Qué ofrece | Cobertura comprobada |
 |---|---|---|
-| Ciudad completa | Alquiler automático + precios por rubro | Lima (por distrito), Barcelona, Miami, Nueva York y Los Ángeles |
+| Ciudad completa | Alquiler automático + precios por rubro | Lima (12 distritos), Barcelona, Miami, Nueva York, Los Ángeles, Toronto, Vancouver y Montreal |
 | País estimado | Precios por rubro; la persona escribe su alquiler | 153 economías con todos los datos necesarios |
 | Sin datos suficientes | Se avisa y no se calcula | Argentina, Venezuela, Cuba, Haití, Puerto Rico y otros |
 
@@ -70,8 +74,8 @@ La regla es: **una ciudad solo es «completa» si su alquiler se obtiene automá
 
 | Etapa | Alcance |
 |---|---|
-| 1. Base | Origen Perú, 5 ciudades completas y los países estimados de América |
-| 2. América | Más áreas de Estados Unidos (Zillow) y Canadá (Statistics Canada) |
+| 1. Base | Origen Perú, 8 ciudades completas y los países estimados de América |
+| 2. América | Más áreas de Estados Unidos y Canadá |
 | 3. Europa | Países estimados de Europa; ciudades solo donde haya fuente automática |
 | 4. Mundo | Resto de las 153 economías, cualquier origen e inglés |
 
@@ -84,14 +88,14 @@ Las etapas 3 y 4 usan los mismos datos por país que la 1. El trabajo está en r
 | Dato | Fuente | Último dato visto | Estado |
 |---|---|---|---|
 | Tipo de cambio | Frankfurter | Diario | **Probado** |
-| Alquiler en Lima, 12 distritos | API del BCRP: precio por m² ÷ PER ÷ 12 | 3.er trimestre de 2026 | **Probado** en 6 distritos |
+| Alquiler en Lima, 12 distritos | API del BCRP: precio por m² ÷ PER ÷ 12 | 3.er trimestre de 2026 | **Probado** en los 12 |
 | Alquiler en Barcelona | API de datos abiertos de la Generalitat (fianzas) | Abril a junio de 2026: € 1.140,89 | **Probado** |
 | Alquiler en Estados Unidos | CSV de Zillow (ZORI), 719 filas de áreas | Noviembre de 2026 | **Probado** |
-| Alquiler en Canadá | API de Statistics Canada (tabla 34-10-0133) | 2026 | Tabla localizada; falta leer importes |
+| Alquiler en Canadá | API de Statistics Canada (tabla 34-10-0133) | 2026 | **Probado**: un dormitorio, octubre de 2026 |
 | Precios por rubro | Banco Mundial, ICP | 2021 | **Probado**, 171 economías |
 | Ajuste de precios | Banco Mundial, `PA.NUS.PRVT.PP` | 2025 | **Probado**, 167 economías |
 
-Antes de publicar hay que leer y registrar las condiciones de cada una. Zillow declara uso público gratuito con atribución; la Generalitat remite a sus condiciones de uso.
+Las condiciones de uso están en [LICENCIAS.md](LICENCIAS.md). Quedan por confirmar los términos generales de Zillow.
 
 **Numbeo queda descartado:** prohíbe extraer datos automáticamente y exige suscripción para uso comercial.
 
@@ -106,7 +110,7 @@ Antes de publicar hay que leer y registrar las condiciones de cada una. Zillow d
 | Surco | 2.013 | 17,6 | 9,56 | 1.501 |
 | San Miguel | 1.698 | 16,7 | 8,49 | 1.333 |
 
-Es un alquiler **deducido** de precios de anuncio, no observado, y así debe indicarse. Los 12 distritos son de sector alto y medio: no representan toda Lima.
+Es un alquiler **deducido** de precios de anuncio, no observado, y así debe indicarse. Los 12 distritos son de sector alto y medio: no representan toda Lima. Los otros 31 distritos de la provincia también se pueden elegir, con el alquiler que escriba la persona: no se encontró una fuente oficial y automática (2026-12-26).
 
 ### Precios por rubro (mundo = 100, año 2021)
 
@@ -134,21 +138,21 @@ La vivienda de esta fuente no se usa: es un promedio nacional.
 | AFP | 10 % + prima de 1,37 % + comisión de cada AFP |
 | Gratificaciones | 2 sueldos al año + bonificación del 9 % |
 
-Cálculo con ONP, 14 sueldos al año, sin deducciones adicionales ni otros ingresos:
+Cálculo con ONP, 14 sueldos y bonificación del 9 % en la base del impuesto, sin deducciones adicionales ni otros ingresos (`pnpm ejemplos`):
 
-| Bruto mensual | Impuesto mensual | Neto de un mes normal | Neto promedio con gratificaciones | Neto en US$ | Neto en € |
-|---:|---:|---:|---:|---:|---:|
-| S/ 1.230 | 0 | S/ 1.070 | S/ 1.294 | 307 | 287 |
-| S/ 2.500 | 0 | S/ 2.175 | S/ 2.629 | 623 | 583 |
-| S/ 4.500 | S/ 163 | S/ 3.752 | S/ 4.569 | 1.075 | 1.005 |
-| S/ 8.000 | S/ 720 | S/ 6.240 | S/ 7.693 | 1.788 | 1.672 |
-| S/ 12.000 | S/ 1.422 | S/ 9.018 | S/ 11.198 | 2.585 | 2.417 |
+| Bruto mensual | Neto de un mes normal | Neto promedio con gratificaciones | Neto con AFP, comisión sobre el saldo |
+|---:|---:|---:|---:|
+| S/ 1.230 | S/ 1.070 | S/ 1.294 | S/ 1.090 |
+| S/ 2.500 | S/ 2.175 | S/ 2.629 | S/ 2.216 |
+| S/ 4.500 | S/ 3.746 | S/ 4.564 | S/ 3.820 |
+| S/ 8.000 | S/ 6.223 | S/ 7.677 | S/ 6.354 |
+| S/ 12.000 | S/ 8.987 | S/ 11.167 | S/ 9.183 |
 
-Es una aproximación: el impuesto está repartido en 12 meses y no incluye la bonificación extraordinaria en su base.
+El impuesto está repartido en 12 meses; la retención real varía de un mes a otro.
 
 **Los impuestos no se pueden actualizar solos de forma segura.** No encontré una fuente automática de reglas por país. Por eso:
 - El dato principal es el **sueldo neto**, tanto en el origen como en el destino. Así la herramienta sirve en cualquier país sin mantener impuestos.
-- La calculadora peruana de bruto a neto es una ayuda opcional **con fecha de caducidad**: al terminar 2026 se desactiva sola y pide el neto, salvo que alguien confirme las reglas nuevas. Lo mismo ocurre si cambia una norma y se marca como vencida.
+- La calculadora peruana de bruto a neto es una ayuda opcional **con fecha de caducidad**: al terminar 2026 se desactiva sola y pide el neto, salvo que alguien confirme las reglas nuevas. Para 2027 faltan la UIT (sin decreto al 26 de diciembre de 2026) y el tope asegurable; la prima de AFP bajará a 1,12 %. Lo mismo ocurre si cambia una norma y se marca como vencida.
 - En una oferta extranjera en bruto, se avisa de que hay que descontar impuestos y se enlaza al organismo oficial.
 - Las gratificaciones se muestran aparte; la CTS no se suma al dinero mensual.
 
@@ -156,7 +160,8 @@ Es una aproximación: el impuesto está repartido en 12 meses y no incluye la bo
 
 - La persona indica su sueldo neto en US$ o €, y la página lo pasa a soles con el cambio del día.
 - Muestra cuánto le queda y qué ocurre si la moneda sube o baja un 5 % o un 10 %.
-- Indica el tipo de cambio a partir del cual deja de cubrir sus gastos.
+- Indica, con su rango, el tipo de cambio a partir del cual deja de cubrir sus gastos.
+- Pregunta si el alquiler se paga en soles o en la moneda del sueldo, porque cambia mucho ese límite.
 - Avisa de que bancos y plataformas aplican otro cambio y comisiones.
 
 ## 6. Cómo se calcula
@@ -169,61 +174,78 @@ gasto_destino(rubro) = gasto_Lima(rubro)
 ajuste_país     = PPP_hogares(2025) ÷ PPP_hogares(2021)
 costo_total     = alquiler_ciudad + suma(gasto por rubro)
 te_queda        = sueldo_neto − costo_total
-sueldo_para_vivir_igual = costo_destino × (neto_Lima ÷ costo_Lima)
+sueldo_para_vivir_igual = costo_destino + lo_que_sobra_en_Lima × nivel_destino
+
+nivel_destino = gastos sin alquiler en el destino ÷ los mismos gastos en Lima
 ```
 
-«Vivir igual» significa que el sueldo cubre los gastos en la misma proporción que hoy.
+«Vivir igual» significa pagar los mismos gastos y que lo que sobra compre lo mismo que hoy.
+
+**Cambio en la Fase 1:** la fórmula prevista multiplicaba el costo del destino por la proporción entre sueldo y gastos. A quien ahorra mucho le exigía un sueldo exagerado, porque su ahorro crecía con el alquiler del destino. A una pareja con S/ 8.000 le pedía US$ 7.753 en Miami; ahora, US$ 5.904.
+
+**Si hoy el sueldo no cubre los gastos en Lima**, esa falta no se traslada: el mínimo es el costo del destino, y la página debe avisarlo.
+
+**Los dos sueldos usan la misma base:** el total neto del año entre doce, con gratificaciones o pagas extra. Mezclar un mes normal con un promedio anual favorece a uno de los lados.
+
+### Supuestos del cálculo
+
+| Supuesto | Valor | Motivo |
+|---|---|---|
+| De gasto por persona a persona sola | × 1,62 | Escala modificada de la OCDE, con 3,2 personas por hogar en Lima (ENAHO) y 0,6 menores de 14 (**supuesto**) |
+| Pareja | 1,5 veces una persona sola | La misma escala |
+| Educación | Empieza en 0 | El promedio incluye la de los hijos |
+| Vivienda en Lima | 45 m² sola, 60 m² pareja | **Supuesto** editable |
+| Margen del alquiler | ±10, 15 o 25 % según la confianza | **Supuesto** |
+| Margen de los precios | ±10 % | **Supuesto** |
 
 ### Perfil de consumo
 
-Preguntas: con quién vives, tamaño de vivienda, zona (céntrica o no), transporte (público o auto) y cuánto comes fuera. Se generan gastos de partida que la persona puede corregir uno por uno. Los valores iniciales deben salir de la ENAHO del INEI; aún no se ha localizado la tabla por rubros.
+Preguntas: con quién vives, tamaño de vivienda, zona (céntrica o no), transporte (público o auto) y cuánto comes fuera. Se generan gastos de partida que la persona puede corregir uno por uno. Los valores iniciales salen de la ENAHO 2025 del INEI (`datos/canasta-lima.json`), que usa los mismos rubros que el Banco Mundial.
 
-### Ejemplo completo con fuentes automáticas
+**Gasto por persona al mes en Lima y Callao, 2025 (soles):** alimentos 240, restaurantes 114, salud 82, transporte 80, educación 57, comunicaciones 38, otros 37, ocio 32, muebles 29, ropa 21, alcohol y tabaco 1; vivienda 282 aparte. Total: 1.014.
 
-Persona sola con S/ 3.752 netos (S/ 4.500 brutos con ONP), que vive en Jesús María. Canasta mensual **supuesta** de S/ 1.800 sin alquiler: alimentos 800, restaurantes 250, transporte 250, comunicaciones 120, ocio 200, salud 100, ropa 80.
+Es un promedio de todos los miembros del hogar, niños incluidos. No es el gasto de quien vive solo, que será mayor. La conversión está en «Supuestos del cálculo».
 
-| Ciudad | Alquiler | Otros gastos | Costo mensual | En soles | Neto para vivir igual |
-|---|---:|---:|---:|---:|---:|
-| Lima (Jesús María) | S/ 1.820 | S/ 1.800 | S/ 3.620 | 3.620 | S/ 3.752 |
-| Barcelona | € 1.141 | € 576 | € 1.717 | 6.410 | € 1.780 |
-| Miami | US$ 2.632 | US$ 851 | US$ 3.483 | 12.150 | US$ 3.610 |
-| Nueva York | US$ 3.350 | US$ 851 | US$ 4.201 | 14.660 | US$ 4.350 |
+**Agua, luz y gas** van dentro de vivienda en las dos fuentes y no se pueden separar automáticamente. La persona los incluirá junto con su alquiler, o la página avisará de que faltan.
 
-Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escriba la persona**.
+### Ejemplo con datos reales
 
-**Límites del ejemplo.** Prueba el método; no es para publicarlo:
-- Los alquileres no miden lo mismo. Lima es un piso de 45 m²; Barcelona, la media de contratos; Zillow, el alquiler típico de toda clase de viviendas, así que puede exagerar el de una persona sola.
-- Los precios por rubro son nacionales y no distinguen Miami de Nueva York.
+Persona sola con S/ 4.500 brutos y ONP en Jesús María: S/ 4.564 netos de promedio, gratificaciones incluidas. Gasta S/ 2.910, con S/ 1.820 de alquiler, y le quedan S/ 1.654.
+
+| Ciudad | Alquiler | Costo mensual | Neto para vivir igual | Rango |
+|---|---:|---:|---:|---:|
+| Barcelona | € 1.141 | € 1.516 | € 2.085 | 1.735 a 2.465 |
+| Montreal | CAD 1.262 | CAD 2.043 | CAD 3.227 | 2.611 a 3.908 |
+| Toronto | CAD 1.748 | CAD 2.529 | CAD 3.713 | 3.049 a 4.443 |
+| Vancouver | CAD 1.842 | CAD 2.623 | CAD 3.807 | 3.133 a 4.546 |
+| Los Ángeles | US$ 2.902 | US$ 3.497 | US$ 4.399 | 3.300 a 5.547 |
+| Miami | US$ 2.632 | US$ 3.227 | US$ 4.129 | 3.098 a 5.210 |
+| Nueva York | US$ 3.350 | US$ 3.945 | US$ 4.847 | 3.636 a 6.107 |
+
+**Límites que la página debe explicar**
+- Los alquileres no miden lo mismo. El de Estados Unidos es de cualquier tamaño y puede exagerar el de una persona sola; Canadá es de un dormitorio también para la pareja.
+- Los gastos de partida son los de un habitante promedio de Lima. Quien gana más suele gastar más, y debe corregirlos.
+- Los precios por rubro son nacionales: no distinguen Miami de Nueva York.
 - El seguro médico de Estados Unidos puede superar mucho lo que refleja el rubro de salud.
-- La canasta inicial necesita respaldo de la ENAHO del INEI. Es un dato que se fija una vez, no una revisión periódica.
+- No incluye agua, luz ni gas.
+- La escala de la OCDE cuenta el ahorro de compartir vivienda, pero aquí se aplica a gastos sin vivienda: los gastos de partida pueden desviarse.
 
 ## 7. Cómo mostrar la incertidumbre
 
-- Los resultados son **rangos redondeados**, no cifras exactas.
+- Los resultados llevan su **rango**. Desde el 2026-12-26 se muestran sin decimales y sin más redondeo.
 - Cada dato muestra fuente, fecha y nivel de confianza:
   - **Alta:** oficial, de la ciudad y con menos de 12 meses.
   - **Media:** oficial pero nacional, o de entre 12 y 24 meses.
   - **Baja:** precio de anuncio, fuente privada o más antiguo.
-- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «muy parecido».
+- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «quizá vivas mejor» o «quizá vivas peor»; solo es «muy parecido» si la oferta casi coincide con la necesaria (±5 %). Si hoy no alcanza y allá sí, es una mejora. Si la oferta no cubre los gastos estimados, siempre es «no cubre tus gastos».
 - El alquiler siempre se puede reemplazar por uno propio. Es el dato que más cambia el resultado.
 
 ## 8. Estructura de datos
 
-```ts
-type Dato = {
-  valor: number
-  moneda: string // código ISO 4217
-  minimo?: number
-  maximo?: number
-  fuente: { nombre: string; url: string; licencia: string }
-  fechaDato: string
-  fechaConsulta: string
-  confianza: 'alta' | 'media' | 'baja'
-}
-```
-
-- `datos/ciudades/*.json`, `datos/paises/*.json`, `datos/impuestos/<pais>-<año>.json`, `datos/cambio.json`.
-- Un esquema de zod valida todo al compilar: un dato sin fuente o fecha detiene la publicación.
+- `datos/alquileres.json`, `datos/paises.json`, `datos/cambio.json` y `datos/canasta-lima.json`. `datos/pendientes.json` guarda los saltos sin confirmar. Los tipos están en `src/datos/esquema.ts`.
+- Cada dato guarda su fuente, la fecha a la que corresponde y la fecha en que se leyó. La licencia y la atribución están en `src/datos/catalogo.ts`.
+- Un esquema de zod valida todo al leer y al guardar.
+- Los rangos que verá la persona se calcularán en la Fase 1.
 - Sin base de datos ni cuentas. El sueldo se calcula en el navegador y **no se envía a ningún servidor**.
 - El enlace compartido lleva ciudad y perfil, pero **no el sueldo**, salvo que la persona lo elija. En ese caso va tras `#`, que no llega al servidor.
 
@@ -231,16 +253,18 @@ type Dato = {
 
 | Dato | Frecuencia | Cómo |
 |---|---|---|
-| Tipo de cambio | Diaria | El servidor lo consulta y lo guarda en caché |
-| Alquileres | Revisión mensual | Tarea programada; solo cambia si hay dato nuevo |
+| Tipo de cambio | Diaria (desde la Fase 3) | El servidor lo consulta y lo guarda en caché; `datos/cambio.json` es el respaldo mensual |
+| Alquileres | Revisión mensual | Tarea programada; también renueva la fecha de lectura |
 | Precios y ajuste por país | Revisión mensual | La misma tarea |
 
 **Protecciones**
 1. Todo dato nuevo se valida antes de sustituir al anterior: formato, moneda, fecha y tamaño del cambio.
-2. Un salto anormal se rechaza (más del 10 % diario en el cambio o del 25 % en un alquiler) y se conserva el último valor válido.
+2. Un salto anormal se rechaza (más del 10 % en una semana o del 25 % en un plazo mayor para el cambio; más del 25 % en un alquiler o en un rubro de un país; más del 75 % en el ajuste anual) y se conserva el último valor válido.
 3. Si una fuente falla, la página sigue funcionando y muestra la fecha del dato que usa.
-4. Un alquiler con más de 18 meses deja de usarse: la ciudad baja sola a país estimado.
-5. Un fallo de la tarea genera un aviso en GitHub.
+4. Un salto en un alquiler o en el cambio se acepta si una publicación posterior, leída al menos 20 días después, lo repite. En Canadá, que publica una vez al año, eso supone esperar al año siguiente. Si es de más del doble o menos de la mitad, hay que comprobarlo a mano: si es correcto, se borra esa entrada de su archivo en `datos/` y se ejecuta `pnpm datos:actualizar`. Los saltos en países no se confirman solos.
+5. Los países solo avanzan de año cuando están todos; si no, se conserva el conjunto anterior. Si se quedan más de dos años atrás, se avisa e indica qué país falta.
+6. Un alquiler con más de 18 meses se marca como vencido; en la Fase 1 la ciudad bajará sola a país estimado.
+7. Un fallo de la tarea genera un aviso en GitHub.
 
 Una fuente puede cambiar de formato o desaparecer; entonces haría falta tocar código para recuperarla. Mientras tanto, la página muestra menos datos, no datos falsos.
 
@@ -278,7 +302,7 @@ Cada fase necesita aprobación antes de empezar. Las fases 0 a 5 completan la et
 | 1. Motor | Cálculo de costo, sueldo equivalente y cobro en divisa, sin interfaz | Las pruebas reproducen casos calculados a mano |
 | 2. Diseño | Varias direcciones visuales para elegir | Una está aprobada |
 | 3. Página principal | Perú y destinos, con selector S/, US$ y € | Funciona en móvil y con teclado |
-| 4. Compartir y buscadores | Imagen, enlaces, páginas por par y metodología | El enlace reproduce la comparación sin revelar el sueldo |
+| 4. Compartir y buscadores | Imagen, enlaces, páginas por par y metodología | El enlace reproduce la comparación sin revelar el sueldo: abre los mismos lugares, hogar, situación y moneda, con el sueldo de ejemplo, salvo que la persona incluya el suyo |
 | 5. Publicación | Revisión, despliegue y ficha en el portfolio | Está publicada y verificada |
 | Después | Etapas 2 a 4 de la sección 3 | Se aprueban una a una |
 
@@ -293,7 +317,7 @@ Cada fase necesita aprobación antes de empezar. Las fases 0 a 5 completan la et
 ## 11. Decisiones pendientes
 
 1. Nombre definitivo. No bloquea la Fase 0.
-2. Dirección visual, en la Fase 2.
+2. Dirección visual: resuelta, ver [DESIGN.md](../DESIGN.md).
 
 ## 12. Fuentes consultadas
 

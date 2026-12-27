@@ -1,42 +1,8 @@
 # CURRENT_TASK.md
 
-> Estado de la tarea activa. Actualízalo al terminar un bloque importante. No dupliques aquí decisiones permanentes (`MEMORY.md`/`CONTEXT.md`) ni el traspaso completo (`HANDOFF.md`).
-
-## Objetivo actual
-
-- Resultado: `[qué se quiere lograr, en una o dos frases; el cómo lo decide el agente dentro de AGENTS.md]`
-- Listo cuando: `[criterio comprobable, con número si se puede medir]`
-- No tocar: `[archivos, datos o comportamientos que deben quedar igual]`
-
-## Estado
-
-- Fase: `[n — nombre]` · Rama: `[feat/…]`
-- Rol actual: `[Developer / Architect / QA]`
-- Modelo actual: `[modelo]`
-
-## Trabajo completado
-
-- [ ] `[resultado verificable]`
-
-## Trabajo pendiente
-
-- [ ] `[siguiente tarea concreta]`
-
-## Archivos afectados
-
-| Archivo | Cambio |
-|---|---|
-| `[ruta]` | `[qué cambió]` |
-
-## Próxima acción
-
-`[acción concreta, con comando o archivo si aplica]`
-
-## Bloqueos y decisiones pendientes
-
-- `[bloqueo o decisión que requiere aprobación]`
-
-## Última actualización
-
-- Fecha: `[YYYY-MM-DD]`
-- Actualizado por: `[agente/modelo]`
+- Fase 5 preparada en `develop`, sin remoto ni push. Falta la autorización para crear el repositorio y publicar.
+- Decidir antes: INEI, si la tarea mensual guarda directamente en `main` y la licencia del código.
+- Tras publicar: revisar `/robots.txt`, lanzar a mano la tarea de datos, probar en un teléfono real y añadir la ficha al portfolio.
+- Después de cada actualización mensual, traer `main` a `develop` antes de seguir trabajando.
+- Pendiente cuando salga el decreto de la UIT: reglas de sueldo de 2027 en `src/motor/sueldo-peru.ts`.
+- Actualizado: 2026-12-26.

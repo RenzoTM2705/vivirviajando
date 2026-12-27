@@ -1,25 +1,18 @@
 # MEMORY.md
 
-> Solo información estable del proyecto. No es un diario ni un changelog. El estado de la tarea vive en `.agent-state/`; la arquitectura, en `CONTEXT.md`.
+## Identidad y Git
+- Repositorio público `RenzoTM2705/vivirviajando`, sin licencia de código. Correo de commits: noreply de GitHub, verificado el 2026-12-26. Convención: `AGENTS.md`.
 
-## Identidad y Git del proyecto
-- Repositorio: [usuario/repo o «sin remoto»] · visibilidad: [público/privado]
-- Correo de commits: noreply de GitHub, verificado con `git config user.email` el [YYYY-MM-DD].
-- Convención: la de `AGENTS.md`. [Si difiere, escribir aquí la excepción y quién la pidió.]
+## Decisiones cerradas (2026-12-26)
+- El origen es Perú y el destino, un país: ninguna ciudad de referencia, tampoco Lima. La persona escribe los dos alquileres. Se retiraron las ciudades, los distritos y sus fuentes (Zillow, Statistics Canada, Generalitat y BCRP).
+- Los gastos de partida son el promedio nacional del INEI, no el de Lima.
+- El dato principal es el sueldo neto; la calculadora peruana caduca al terminar cada año.
+- Sin base de datos. El sueldo no sale del navegador. El enlace no lleva importes salvo que se pida; la imagen los lleva siempre (pedido de Renzo, 2026-12-27).
+- La tarea mensual guarda los datos directamente en `main` si pasan las pruebas (aprobado el 2026-12-27).
 
-## Decisiones cerradas
-- [Decisión] — [motivo] — [fecha].
-
-## Restricciones vigentes
-- [Restricción de cliente, producto, datos o infraestructura].
-
-## Excepciones a la plantilla
-- [Archivo/regla de la plantilla] — [qué cambia aquí] — [motivo].
-
-## Errores resueltos relevantes
-- [Síntoma] — [causa raíz] — [prevención].
+## Por decidir
+- Reglas de sueldo de 2027: la calculadora peruana se desactiva el 1 de enero hasta añadirlas en `src/motor/sueldo-peru.ts` (UIT, tope asegurable, prima 1,12 %).
+- Añadir oxlint, no incluido en las dependencias aprobadas.
 
 ## Estado
-- Fase: [0 inspección / n en curso / publicado / mantenimiento]
-- Publicado en: [URL o «no publicado»]
-- Pendientes fuera de alcance: [lista breve]
+- Las cinco fases están hechas; publicación aprobada el 2026-12-27.
