@@ -86,16 +86,21 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
 
   const pendientes: Pendientes = { ...previosPend }
   /** Decide si el dato entra, y anota los saltos para que otra lectura los confirme. */
-  const admite = (id: string, valor: number, previo: number | undefined, rechazo: Rechazo | null): boolean => {
+  const admite = (
+    id: string,
+    nuevo: { valor: number; fechaDato: string },
+    previo: number | undefined,
+    rechazo: Rechazo | null,
+  ): boolean => {
     const pendiente = pendientes[id]
-    if (!rechazo || (rechazo.salto && previo && confirmado(valor, previo, pendiente, hoy))) {
+    if (!rechazo || (rechazo.salto && previo && confirmado(nuevo, previo, pendiente, hoy))) {
       delete pendientes[id]
       return true
     }
     alFallar(id, `rechazado, ${rechazo.motivo}`)
     // Se guarda la primera lectura del salto; si el valor cambia, la espera empieza de nuevo.
-    if (rechazo.salto && !(pendiente && Math.abs(valor / pendiente.valor - 1) <= 0.1)) {
-      pendientes[id] = { valor, fechaConsulta: hoy }
+    if (rechazo.salto && !(pendiente && Math.abs(nuevo.valor / pendiente.valor - 1) <= 0.1)) {
+      pendientes[id] = { valor: nuevo.valor, fechaDato: nuevo.fechaDato, fechaConsulta: hoy }
     }
     return false
   }
@@ -103,7 +108,7 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
   const alquileres = new Map((previosA ?? []).map((a) => [a.id, a]))
   for (const nuevo of grupos.flatMap((g) => g ?? [])) {
     const previo = alquileres.get(nuevo.id)
-    if (admite(nuevo.id, nuevo.valor, previo?.valor, rechazoAlquiler(nuevo, previo, hoy))) alquileres.set(nuevo.id, nuevo)
+    if (admite(nuevo.id, nuevo, previo?.valor, rechazoAlquiler(nuevo, previo, hoy))) alquileres.set(nuevo.id, nuevo)
   }
 
   const tasas = { ...previoC?.tasas }
@@ -111,7 +116,7 @@ export async function actualizar(carpeta: string, hoy: string, de: Obtenedores =
     for (const m of monedas) {
       const nueva = nuevasTasas[m]
       if (!nueva) alFallar(m, 'sin tasa')
-      else if (admite(m, nueva.valor, tasas[m]?.valor, rechazoTasa(nueva, tasas[m], hoy))) tasas[m] = nueva
+      else if (admite(m, nueva, tasas[m]?.valor, rechazoTasa(nueva, tasas[m], hoy))) tasas[m] = nueva
     }
   }
 

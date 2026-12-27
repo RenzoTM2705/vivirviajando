@@ -215,7 +215,7 @@ Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escr
 
 ## 8. Estructura de datos
 
-- `datos/alquileres.json`, `datos/paises.json`, `datos/cambio.json` y `datos/canasta-lima.json`. Los tipos están en `src/datos/esquema.ts`.
+- `datos/alquileres.json`, `datos/paises.json`, `datos/cambio.json` y `datos/canasta-lima.json`. `datos/pendientes.json` guarda los saltos sin confirmar. Los tipos están en `src/datos/esquema.ts`.
 - Cada dato guarda su fuente, la fecha a la que corresponde y la fecha en que se leyó. La licencia y la atribución están en `src/datos/catalogo.ts`.
 - Un esquema de zod valida todo al leer y al guardar.
 - Los rangos que verá la persona se calcularán en la Fase 1.
@@ -232,10 +232,10 @@ Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escr
 
 **Protecciones**
 1. Todo dato nuevo se valida antes de sustituir al anterior: formato, moneda, fecha y tamaño del cambio.
-2. Un salto anormal se rechaza (más del 10 % en una semana o del 25 % en un plazo mayor para el cambio; más del 25 % en un alquiler) y se conserva el último valor válido.
+2. Un salto anormal se rechaza (más del 10 % en una semana o del 25 % en un plazo mayor para el cambio; más del 25 % en un alquiler o en un rubro de un país; más del 75 % en el ajuste anual) y se conserva el último valor válido.
 3. Si una fuente falla, la página sigue funcionando y muestra la fecha del dato que usa.
-4. Un salto se acepta si otra lectura, al menos 20 días después, lo repite. Si es de más del doble o menos de la mitad, hace falta revisarlo a mano.
-5. Los países solo avanzan de año cuando están todos; si no, se conserva el conjunto anterior.
+4. Un salto en un alquiler o en el cambio se acepta si una publicación posterior, leída al menos 20 días después, lo repite. En Canadá, que publica una vez al año, eso supone esperar al año siguiente. Si es de más del doble o menos de la mitad, hay que comprobarlo a mano: si es correcto, se borra esa entrada de su archivo en `datos/` y se ejecuta `pnpm datos:actualizar`. Los saltos en países no se confirman solos.
+5. Los países solo avanzan de año cuando están todos; si no, se conserva el conjunto anterior. Si se quedan más de dos años atrás, se avisa e indica qué país falta.
 6. Un alquiler con más de 18 meses se marca como vencido; en la Fase 1 la ciudad bajará sola a país estimado.
 7. Un fallo de la tarea genera un aviso en GitHub.
 

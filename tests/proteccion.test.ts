@@ -27,12 +27,14 @@ describe('alquileres', () => {
     expect(rechazoAlquiler(con({ valor: 2000 }), con({ fechaDato: '2025-03-31' }), HOY)?.salto).toBe(true)
   })
   it('confirma un salto con otra lectura parecida, 20 días después y hasta el doble', () => {
-    const pend = { valor: 1300, fechaConsulta: '2026-11-26' }
-    expect(confirmado(1320, 1000, pend, HOY)).toBe(true)
-    expect(confirmado(1320, 1000, { ...pend, fechaConsulta: '2026-12-10' }, HOY)).toBe(false)
-    expect(confirmado(1600, 1000, pend, HOY)).toBe(false)
-    expect(confirmado(2100, 1000, { ...pend, valor: 2100 }, HOY)).toBe(false)
-    expect(confirmado(1320, 1000, undefined, HOY)).toBe(false)
+    const pend = { valor: 1300, fechaDato: '2026-06-30', fechaConsulta: '2026-11-26' }
+    const lectura = (valor: number, fechaDato = '2026-09-30') => ({ valor, fechaDato })
+    expect(confirmado(lectura(1320), 1000, pend, HOY)).toBe(true)
+    expect(confirmado(lectura(1320, '2026-06-30'), 1000, pend, HOY)).toBe(false)
+    expect(confirmado(lectura(1320), 1000, { ...pend, fechaConsulta: '2026-12-10' }, HOY)).toBe(false)
+    expect(confirmado(lectura(1600), 1000, pend, HOY)).toBe(false)
+    expect(confirmado(lectura(2100), 1000, { ...pend, valor: 2100 }, HOY)).toBe(false)
+    expect(confirmado(lectura(1320), 1000, undefined, HOY)).toBe(false)
   })
   it('vence pasados 548 días', () => {
     expect(alquilerVigente({ fechaDato: '2025-06-26' }, HOY)).toBe(true)

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PAISES, SERIES_ICP } from '../catalogo.ts'
 import { RUBROS, type Pais, type Rubro } from '../esquema.ts'
+import { ajusteAtrasado } from '../proteccion.ts'
 import { enGrupos, pedirJson } from '../red.ts'
 
 const ANIO_BASE = 2021
@@ -37,7 +38,7 @@ export function leerIcp(datos: unknown, serie: string): Map<string, number> {
  * Último año en que están todos los países pedidos, para compararlos en el mismo año.
  * Mientras un año nuevo esté incompleto se sigue usando el anterior.
  */
-export function leerAjuste(datos: unknown, codigos: readonly string[]): { anio: number; ajuste: Map<string, number> } {
+export function leerAjuste(datos: unknown, codigos: readonly string[]) {
   const filas = respuestaAjuste.parse(datos)[1].filter((f) => f.value)
   const valor = (p: string, a: number) => filas.find((f) => f.countryiso3code === p && f.date === a)?.value
   const anio = [...new Set(filas.map((f) => f.date))]
@@ -50,7 +51,8 @@ export function leerAjuste(datos: unknown, codigos: readonly string[]): { anio: 
     const ultimo = valor(p, anio)
     if (base && ultimo) ajuste.set(p, ultimo / base)
   }
-  return { anio, ajuste }
+  const siguiente = codigos.filter((c) => !valor(c, anio + 1))
+  return { anio, ajuste, faltanEnElSiguiente: siguiente }
 }
 
 export async function obtenerPaises(hoy: string, alFallar: (id: string, e: unknown) => void): Promise<Pais[]> {
@@ -64,7 +66,10 @@ export async function obtenerPaises(hoy: string, alFallar: (id: string, e: unkno
     }),
     pedirJson(`${API}/country/${lista}/indicator/PA.NUS.PRVT.PP?format=json&date=${ANIO_BASE}:${hoy.slice(0, 4)}&per_page=2000`),
   ])
-  const { anio, ajuste } = leerAjuste(crudo, codigos)
+  const { anio, ajuste, faltanEnElSiguiente } = leerAjuste(crudo, codigos)
+  if (ajusteAtrasado(anio, hoy)) {
+    alFallar('bancoMundial', `precios detenidos en ${anio}; en ${anio + 1} faltan ${faltanEnElSiguiente.join(', ')}`)
+  }
   return codigos.flatMap((codigo): Pais[] => {
     const [nombre, moneda] = PAISES[codigo]!
     const faltan = icp.filter(([, m]) => !m.has(codigo)).map(([r]) => r)

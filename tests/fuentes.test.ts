@@ -29,8 +29,12 @@ describe('BCRP', () => {
     const p = leerSeries(serie([`${PER}Lince`], [['T2.26', '20'], ['T3.26', 'n.d.']]), 'per')
     expect(deducirAlquiler(v.get('Lince')!, p.get('Lince')!)).toEqual({ valor: 10, fechaDato: '2026-06-30' })
   })
+  it('una serie renombrada no descarta los demás distritos', () => {
+    const d = leerSeries(serie(['Otro nombre', `${VENTA}Lince`], [['T3.26', '1', '2322']]), 'venta')
+    expect([...d]).toEqual([['Lince', new Map([['2026-09-30', 2322]])]])
+  })
   it('rechaza otro tipo de serie, otra unidad o columnas de menos', () => {
-    expect(() => leerSeries(serie([`${VENTA}Surco`], [['T3.26', '1']]), 'per')).toThrow(/inesperada/)
+    expect(() => leerSeries(serie([`${VENTA}Surco`], [['T3.26', '1']]), 'per')).toThrow(/Ninguna serie/)
     expect(() => leerSeries(serie(['Venta de departamentos por distrito (soles por m2) - Surco'], [['T3.26', '1']]), 'venta')).toThrow()
     expect(() => leerSeries(serie([`${VENTA}Surco`, `${VENTA}Lince`], [['T3.26', '1']]), 'venta')).toThrow(/columnas/)
   })
@@ -84,6 +88,7 @@ describe('Banco Mundial', () => {
     ]
     const r = leerAjuste([{ pages: 1 }, filas], ['PER', 'ESP'])
     expect(r.anio).toBe(2025)
+    expect(r.faltanEnElSiguiente).toEqual(['ESP'])
     expect(r.ajuste.get('PER')).toBeCloseTo(1.1)
     expect(leerAjuste([{ pages: 1 }, [...filas, p('ESP', '2026', 0.8)].filter((f) => f.value)], ['PER', 'ESP']).anio).toBe(2026)
     expect(() => leerAjuste([{ pages: 1 }, filas], ['PER', 'ARG'])).toThrow()

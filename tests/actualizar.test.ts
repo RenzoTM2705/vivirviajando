@@ -47,14 +47,16 @@ it('actualiza lo válido aunque otra fuente falle o traiga un salto', async () =
   expect(avisos.some((a) => a.startsWith('barcelona: rechazado, salto'))).toBe(true)
 })
 
-it('un salto real entra cuando una lectura posterior lo confirma', async () => {
+it('un salto real entra cuando una publicación posterior lo confirma', async () => {
   const previo = (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!
-  const lectura = (valor: number): Obtenedores => ({ ...todoCaido, alquileres: { a: async () => [{ ...previo, valor }] } })
+  const lectura = (valor: number, fechaDato: string): Obtenedores => ({
+    ...todoCaido, alquileres: { a: async () => [{ ...previo, valor, fechaDato }] },
+  })
   const valor = async () => (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!.valor
-  await actualizar(carpeta, '2026-12-26', lectura(1500))
-  await actualizar(carpeta, '2027-01-03', lectura(1500))
+  await actualizar(carpeta, '2026-12-26', lectura(1500, '2026-06-30'))
+  await actualizar(carpeta, '2027-01-20', lectura(1500, '2026-06-30'))
   expect(await valor()).toBe(previo.valor)
-  await actualizar(carpeta, '2027-02-03', lectura(1510))
+  await actualizar(carpeta, '2027-02-03', lectura(1510, '2026-09-30'))
   expect(await valor()).toBe(1510)
   expect(await leer(carpeta, 'pendientes.json')).toEqual({})
 })
@@ -74,6 +76,16 @@ it('avanza de año solo si llegan todos los países', async () => {
   expect(completo.nuevos.every((p) => p.anioAjuste === 2026)).toBe(true)
 })
 
+it('admite la inflación alta de un país al avanzar de año', async () => {
+  const r = await conPaises((ps) => anio(ps, 2026).map((p) => (p.codigo === 'SUR' ? { ...p, ajuste: p.ajuste * 1.46 } : p)))
+  expect(r.nuevos.every((p) => p.anioAjuste === 2026)).toBe(true)
+})
+
+it('avisa si los precios por país se quedan detenidos', async () => {
+  expect((await verificar(carpeta, '2027-06-01')).avisos.join()).not.toMatch(/detenidos/)
+  expect((await verificar(carpeta, '2028-02-01')).avisos).toContain('Precios por país detenidos en 2025')
+})
+
 it('no retrocede de año', async () => {
   const r = await conPaises((ps) => anio(ps, 2023))
   expect(r.nuevos).toEqual(r.previos)
@@ -83,7 +95,7 @@ it('no retrocede de año', async () => {
 it('rechaza saltos en cualquier rubro o en el ajuste y conserva ese país', async () => {
   const r = await conPaises((ps) => ps.map((p) => {
     if (p.codigo === 'ESP') return { ...p, ppp: { ...p.ppp, restaurantes: p.ppp.restaurantes * 1.5 } }
-    if (p.codigo === 'USA') return { ...p, ajuste: p.ajuste * 1.6 }
+    if (p.codigo === 'USA') return { ...p, ajuste: p.ajuste * 1.3 }
     if (p.codigo === 'PER') return { ...p, ajuste: p.ajuste * 1.01 }
     return p
   }))

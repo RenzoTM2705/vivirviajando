@@ -24,17 +24,24 @@ export type Rechazo = { motivo: string; salto: boolean }
 const no = (motivo: string, salto = false): Rechazo => ({ motivo, salto })
 
 /**
- * Un salto real no debe quedar bloqueado: se acepta si una lectura hecha al menos
- * 20 días después repite el valor (±10 %). Más del doble o menos de la mitad nunca se
+ * Un salto real no debe quedar bloqueado: se acepta si una publicación posterior, leída al
+ * menos 20 días después, repite el valor (±10 %). Releer la misma publicación no confirma nada.
+ * Más del doble o menos de la mitad nunca se
  * acepta solo, porque suele indicar un cambio de unidad o de moneda.
  */
-export function confirmado(nuevo: number, previo: number, pendiente: Pendientes[string] | undefined, hoy: string) {
-  const razon = nuevo / previo
+export function confirmado(
+  nuevo: { valor: number; fechaDato: string },
+  previo: number,
+  pendiente: Pendientes[string] | undefined,
+  hoy: string,
+) {
+  const razon = nuevo.valor / previo
   return (
     pendiente !== undefined &&
     razon >= 0.5 && razon <= 2 &&
+    nuevo.fechaDato > pendiente.fechaDato &&
     diasEntre(pendiente.fechaConsulta, hoy) >= 20 &&
-    cambioRelativo(nuevo, pendiente.valor) <= 0.1
+    cambioRelativo(nuevo.valor, pendiente.valor) <= 0.1
   )
 }
 
@@ -92,6 +99,9 @@ export function problemaPais(p: Pais, tasas: Cambio['tasas']): string | null {
   return null
 }
 
+/** El Banco Mundial publica cada año con cierto retraso; más de dos años indica un bloqueo. */
+export const ajusteAtrasado = (anioAjuste: number, hoy: string) => Number(hoy.slice(0, 4)) - anioAjuste > 2
+
 /** El año base no cambia, así que sus precios apenas deben moverse; el ajuste sí avanza cada año. */
 export function rechazoPais(nuevo: Pais, previo: Pais | undefined): string | null {
   if (!previo) return null
@@ -102,5 +112,7 @@ export function rechazoPais(nuevo: Pais, previo: Pais | undefined): string | nul
     }
   }
   const s = cambioRelativo(nuevo.ajuste, previo.ajuste)
-  return s > 0.4 ? `salto del ${porcentaje(s)} en el ajuste` : null
+  // Con inflación muy alta el ajuste sube mucho de verdad: Surinam, un 46 % entre 2022 y 2023.
+  const tope = nuevo.anioAjuste > previo.anioAjuste ? 0.75 : 0.25
+  return s > tope ? `salto del ${porcentaje(s)} en el ajuste` : null
 }

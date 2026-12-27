@@ -1,6 +1,6 @@
 import { leer } from './almacen.ts'
 import { AREAS_CANADA, AREAS_ZILLOW, DISTRITOS_LIMA, FUENTES, PAISES, PAISES_CON_CIUDAD } from './catalogo.ts'
-import { alquilerVigente, diasEntre, problemaAlquiler, problemaPais } from './proteccion.ts'
+import { ajusteAtrasado, alquilerVigente, diasEntre, problemaAlquiler, problemaPais } from './proteccion.ts'
 
 const IDS_ESPERADOS = [
   'barcelona',
@@ -39,6 +39,9 @@ export async function verificar(carpeta: string, hoy: string): Promise<{ errores
   for (const c of Object.keys(PAISES).filter((x) => !codigos.includes(x))) avisos.push(`${c}: sin precios`)
   if (new Set(codigos).size !== codigos.length) errores.push('Hay países repetidos')
   if (new Set(paises.map((p) => p.anioAjuste)).size > 1) errores.push('Hay países de años distintos')
+
+  const anio = paises[0]?.anioAjuste
+  if (anio && ajusteAtrasado(anio, hoy)) avisos.push(`Precios por país detenidos en ${anio}`)
 
   if (!cambio.tasas.USD || !cambio.tasas.EUR) errores.push('Falta el dólar o el euro')
   for (const [m, t] of Object.entries(cambio.tasas)) {

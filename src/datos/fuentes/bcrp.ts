@@ -29,7 +29,7 @@ export function leerSeries(datos: unknown, tipo: keyof typeof TITULOS): Map<stri
   const salida = new Map<string, Map<string, number>>()
   config.series.forEach(({ name }, i) => {
     const distrito = TITULOS[tipo].exec(name.trim())?.[1]
-    if (!distrito) throw new Error(`Serie inesperada del BCRP: «${name.trim()}»`)
+    if (!distrito) return // El distrito quedará sin dato y se avisará; los demás siguen.
     const valores = new Map<string, number>()
     for (const p of periods) {
       if (p.values.length !== config.series.length) throw new Error('El BCRP devolvió columnas de menos o de más')
@@ -38,6 +38,7 @@ export function leerSeries(datos: unknown, tipo: keyof typeof TITULOS): Map<stri
     }
     salida.set(distrito, valores)
   })
+  if (salida.size === 0) throw new Error(`Ninguna serie del BCRP es de tipo ${tipo}`)
   return salida
 }
 
