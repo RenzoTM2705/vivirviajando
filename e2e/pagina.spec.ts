@@ -28,14 +28,14 @@ test('explorar: da un sueldo y permite cambiar de ciudad en la lista', async ({ 
 
 test('oferta: veredicto, moneda y sueldo insuficiente', async ({ page }) => {
   await elegir(page, 'Tengo una oferta')
-  await expect(page.getByText('Escribe la oferta para saber')).toBeVisible()
+  await expect(page.getByText('Escribe la oferta para comparar')).toBeVisible()
   await page.getByLabel('Oferta neta al mes').fill('4000')
   await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
   await page.getByText('€', { exact: true }).first().click()
   await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
   await page.getByLabel('Oferta neta al mes').fill('900')
   await expect(h1(page)).toHaveText('Ese sueldo no cubre tus gastos en Barcelona')
-  await expect(page.getByText('Faltan en Barcelona')).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Te queda/ })).toContainText('−€')
   await page.getByLabel('Te irías a').selectOption('toronto')
   await expect(page.getByLabel('Oferta neta al mes')).toHaveValue('')
 })
@@ -90,10 +90,9 @@ test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
   await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Tengo una oferta' })).toBeChecked()
-  await page.getByText('Cambiar mis otros gastos').click()
   await page.getByRole('radio', { name: 'Tengo una oferta' }).focus()
   const vistos: string[] = []
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 32; i++) {
     await page.keyboard.press('Tab')
     const f = await page.evaluate(() => {
       const a = document.activeElement as HTMLElement
@@ -104,7 +103,7 @@ test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
     expect(f.foco, `foco visible en ${f.id}`).toBe(true)
     vistos.push(f.id)
   }
-  for (const id of ['origen', 'perfil', 'neto', 'destino', 'oferta', 'pagas', 'rentaAqui', 'comida']) expect(vistos).toContain(id)
+  for (const id of ['origen', 'perfil', 'neto', 'destino', 'oferta', 'pagas', 'rentaAqui', 'comida', 'educacion']) expect(vistos).toContain(id)
 })
 
 test('no desborda, ni con importes enormes ni nombres largos', async ({ page }) => {
@@ -288,17 +287,17 @@ test('un distrito sin dato pide el alquiler y luego calcula', async ({ page }) =
   await expect(h1(page)).toHaveText('Escribe tu alquiler de hoy')
   await page.getByLabel('Tu alquiler de hoy').fill('900')
   await expect(h1(page)).toContainText('Necesitas')
-  await expect(page.getByText('Te queda en San Juan de Lurigancho')).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'San Juan de Lurigancho' })).toBeVisible()
 })
 
 test('con movimiento reducido nada se anima', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await elegir(page, 'Tengo una oferta')
-  await page.getByText('Cambiar mis otros gastos').click()
+  await page.getByText('Solo sé mi sueldo bruto').click()
   const activas = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration !== 150).length)
   expect(activas).toBe(0)
-  await expect(page.getByLabel('Comida')).toBeVisible()
+  await expect(page.getByLabel('Comida', { exact: true })).toBeVisible()
 })
 
 test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) => {
@@ -317,5 +316,26 @@ test('no cita el alquiler estimado si se escribe el propio', async ({ page }) =>
 
 test('el sueldo escrito aparece tal cual en el resultado', async ({ page }) => {
   await page.getByLabel('Sueldo neto al mes').fill('675')
-  await expect(page.getByText(/Sueldo de hoy: S\/\s675\./)).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Sueldo/ })).toContainText(/S\/\s675/)
+})
+
+test('gastos fijos: se marcan, se añaden y se quitan', async ({ page }) => {
+  const total = page.getByRole('row', { name: /^Gastos/ })
+  const barras = (nombre: string) => page.locator('dl > div').filter({ hasText: nombre }).locator('.num')
+  await page.getByLabel('Internet, ocio y otros', { exact: true }).fill('81')
+  await expect(barras('Internet')).not.toHaveText([/81$/, /81$/])
+  await page.getByLabel('Internet, ocio y otros: fijo').check()
+  await expect(barras('Internet')).toHaveText([/81$/, /81$/])
+  const antes = await total.textContent()
+  await page.getByRole('button', { name: 'Añadir gasto fijo' }).click()
+  await expect(page.getByLabel('Nombre del gasto fijo 1')).toBeFocused()
+  await page.getByLabel('Importe al mes del gasto fijo 1').fill('20')
+  await page.getByLabel('Moneda del gasto fijo 1').selectOption('USD')
+  await expect(total).not.toHaveText(antes!)
+  await expect(barras('Otros fijos')).toHaveCount(2)
+  await page.getByLabel('Importe al mes del gasto fijo 1').fill('x')
+  await expect(page.getByLabel('Importe al mes del gasto fijo 1')).toHaveAccessibleDescription(/solo números/)
+  await page.getByRole('button', { name: 'Quitar el gasto fijo 1' }).click()
+  await expect(page.getByRole('button', { name: 'Añadir gasto fijo' })).toBeFocused()
+  await expect(total).toHaveText(antes!)
 })

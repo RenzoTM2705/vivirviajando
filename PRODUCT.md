@@ -37,6 +37,7 @@ Datos reales en `datos/` y motor en `src/motor/`. No hay testimonios, usuarios n
 - El resultado se entiende sin saber de finanzas.
 - La incertidumbre se ve, no se esconde en una nota.
 - El alquiler es lo que más cambia el resultado y siempre se puede corregir.
+- Cada gasto puede marcarse como fijo (mismos soles allá) y se pueden añadir otros gastos fijos en S/, US$ o €.
 - No aconseja mudarse: muestra cuentas.
 
 ## Accessibility & Inclusion

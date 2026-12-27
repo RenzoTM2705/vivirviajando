@@ -10,19 +10,22 @@ type Opciones = {
   comision?: number
   /** El alquiler se paga en la moneda del sueldo, como ocurre a menudo en Lima con el dólar. */
   alquilerEnLaMisma?: boolean
+  /** Parte de los gastos fijos que se paga en la moneda del sueldo, en esa moneda. */
+  fijosEnLaMisma?: number
 }
 
 /** Vivir en un lugar cobrando en otra moneda. */
 export function cobroEnDivisa(
   neto: number, moneda: string, costo: Costo, tasas: Cambio['tasas'],
-  { comision = 0, alquilerEnLaMisma = false }: Opciones = {},
+  { comision = 0, alquilerEnLaMisma = false, fijosEnLaMisma = 0 }: Opciones = {},
 ) {
   exigirPositivo('El sueldo', neto)
   if (!(comision >= 0 && comision < 1)) throw new RangeError('La comisión debe estar entre 0 y 1')
   const cambio = tasaEntre(moneda, costo.moneda, tasas)
-  const otros = sumar(RUBROS.map((r) => costo.rubros[r]))
-  // El alquiler en divisa se paga antes de cambiar: solo se convierte lo que queda.
-  const enDivisa = alquilerEnLaMisma ? porFactor(costo.alquiler, 1 / cambio) : exacto(0)
+  const fijosLocales = Math.max(0, costo.fijos - fijosEnLaMisma * cambio)
+  const otros = sumar([...RUBROS.map((r) => costo.rubros[r]), exacto(fijosLocales)])
+  // Lo que se paga en divisa sale antes de cambiar: solo se convierte lo que queda.
+  const enDivisa = sumar([alquilerEnLaMisma ? porFactor(costo.alquiler, 1 / cambio) : exacto(0), exacto(fijosEnLaMisma)])
   const enLocal = alquilerEnLaMisma ? otros : sumar([costo.alquiler, otros])
   const minimo = (alquiler: number, local: number) => {
     const util = (neto - alquiler) * (1 - comision)

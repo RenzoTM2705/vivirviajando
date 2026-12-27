@@ -8,7 +8,7 @@ export function Cabecera({ children }: { children?: ReactNode }) {
   return (
     <header className="border-b border-linea">
       <div className={`${CAJA} flex min-h-16 items-center justify-between`}>
-        <Link href="/" prefetch={false} className="-ml-1 py-2"><img src="/logo-animado.svg" alt="VivirViajando" width="182" height="44" className="h-11 w-auto max-[359px]:h-8" /></Link>
+        <Link href="/" prefetch={false} className="-ml-1 py-2"><img src="/logo-animado.svg" alt="VivirViajando" width="182" height="44" className="h-11 w-auto max-[389px]:h-8" /></Link>
         {children}
       </div>
     </header>

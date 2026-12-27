@@ -3,7 +3,7 @@ import type { Alquiler, Cambio, Canasta, Pais } from '../datos/esquema.ts'
 import type { Rubro } from '../datos/rubros.ts'
 import { confianza } from '../datos/proteccion.ts'
 import {
-  calcularCosto, cobroEnDivisa, comparar, costoEn, estimarAlquiler, exacto, gastosDePartida, gastosQueMasCambian,
+  calcularCosto, cobroEnDivisa, comparar, costoEn, estimarAlquiler, exacto, gastosDePartida,
   MARGEN_ALQUILER, METROS, porFactor, promedioMensual, tasaEntre, type Costo, type Gastos, type Importe, type Perfil, type Veredicto,
 } from '../motor/index.ts'
 import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
@@ -20,7 +20,11 @@ export const GRUPOS = [
   { id: 'educacion', nombre: 'Educación', rubros: ['educacion'] },
 ] as const satisfies readonly { id: string; nombre: string; rubros: readonly Rubro[] }[]
 export type IdGrupo = (typeof GRUPOS)[number]['id']
-export type IdGasto = IdGrupo | 'alquiler'
+export type IdGasto = IdGrupo | 'alquiler' | 'fijos'
+
+/** Gasto que cuesta lo mismo se viva donde se viva, en la moneda en que se cobra. */
+export type Fijo = { nombre: string; monto: string; moneda: MonedaVista }
+export const MAX_FIJOS = 8
 
 export type Modo = 'explorar' | 'oferta' | 'divisa'
 export type MonedaVista = 'PEN' | 'USD' | 'EUR'
@@ -40,6 +44,9 @@ export type Estado = {
   rentaAqui: string
   rentaAlla: string
   gastos: Record<IdGrupo, string>
+  /** Gastos que se seguirán pagando igual, en soles, al mudarse. */
+  iguales: IdGrupo[]
+  fijos: Fijo[]
   monedaCobro: 'USD' | 'EUR'
   netoDivisa: string
   comision: string
@@ -51,6 +58,7 @@ export const INICIAL: Estado = {
   modo: 'explorar', origen: 'lima/jesus-maria', perfil: 'sola', neto: NETO_EJEMPLO, destino: 'barcelona',
   oferta: '', pagas: '12', moneda: 'PEN', rentaAqui: '', rentaAlla: '',
   gastos: { comida: '', transporte: '', salud: '', casa: '', resto: '', educacion: '' },
+  iguales: [], fijos: [],
   monedaCobro: 'USD', netoDivisa: '1,500', comision: '2', alquilerEnDivisa: false,
 }
 
@@ -62,7 +70,7 @@ export function cambiar(e: Estado, cambio: Partial<Estado>): Estado {
   return nuevo
 }
 
-export type Campo = 'neto' | 'oferta' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa' | 'comision' | IdGrupo
+export type Campo = 'neto' | 'oferta' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa' | 'comision' | IdGrupo | `fijo${number}`
 export type Errores = Partial<Record<Campo, string>>
 
 const MAXIMO = 1e9
@@ -77,7 +85,7 @@ function leerCampo(texto: string, campo: Campo, errores: Errores, { cero = false
   return null
 }
 
-export type Tramo = { id: IdGasto; nombre: string; valor: number }
+export type Tramo = { id: IdGasto; nombre: string; valor: number; fijo: boolean }
 export type Lado = {
   nombre: string
   neto: number
@@ -119,6 +127,17 @@ function gastosDe(e: Estado, d: Datos, errores: Errores): Gastos {
   return g
 }
 
+/** Suma de los gastos fijos: todos en soles y, aparte, los que ya están en `moneda`. */
+function fijosDe(e: Estado, d: Datos, errores: Errores) {
+  let soles = 0, enMoneda = 0
+  e.fijos.forEach((x, i) => {
+    const n = leerCampo(x.monto, `fijo${i}`, errores, { cero: true }) ?? 0
+    soles += n * tasaEntre(x.moneda, 'PEN', d.cambio.tasas)
+    if (x.moneda === e.monedaCobro) enMoneda += n
+  })
+  return { soles, enMoneda }
+}
+
 /** Alquiler que se estimaría en ese lugar, en su moneda, para mostrarlo como referencia. */
 export function alquilerEstimado(id: string, perfil: Perfil, d: Datos, hoy: string): number | null {
   return alquilerDe(buscarLugar(id, d), null, perfil, d, hoy)?.importe.valor ?? null
@@ -130,12 +149,13 @@ export function gastosEstimados(d: Datos, perfil: Perfil): Record<IdGrupo, numbe
   return Object.fromEntries(GRUPOS.map(({ id, rubros }) => [id, rubros.reduce((s, r) => s + g[r], 0)])) as Record<IdGrupo, number>
 }
 
-function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos): Lado {
+function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos, iguales: readonly IdGrupo[] = []): Lado {
   const f = tasaEntre(costo.moneda, moneda, d.cambio.tasas)
   const c = costoEn(moneda, costo, d.cambio.tasas)
   const tramos: Tramo[] = [
-    { id: 'alquiler' as const, nombre: 'Alquiler', valor: c.alquiler.valor },
-    ...GRUPOS.map((g) => ({ id: g.id, nombre: g.nombre, valor: g.rubros.reduce((s, r) => s + c.rubros[r].valor, 0) })),
+    { id: 'alquiler' as const, nombre: 'Alquiler', valor: c.alquiler.valor, fijo: false },
+    ...GRUPOS.map((g) => ({ id: g.id, nombre: g.nombre, valor: g.rubros.reduce((s, r) => s + c.rubros[r].valor, 0), fijo: iguales.includes(g.id) })),
+    { id: 'fijos' as const, nombre: 'Otros fijos', valor: c.fijos, fijo: true },
   ]
   return {
     nombre, neto: neto * f, netoLocal: { valor: neto, moneda: costo.moneda }, tramos, total: c.total.valor,
@@ -168,7 +188,6 @@ export type Vista = { errores: Errores } & (
       hoyFalta: boolean
       igual: Importe
       igualLocal: { valor: number; moneda: string }
-      mayorCambio: { id: IdGasto; nombre: string; diferencia: number }
     }
   | { tipo: 'divisa'; aqui: Lado; cambio: number; minimo: Importe; escenarios: { variacion: number; cambio: number; queda: Importe }[] }
 )
@@ -179,6 +198,7 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   const origen = buscarLugar(e.origen, d)
   const peru = origen.pais
   const gastos = gastosDe(e, d, errores)
+  const fijos = fijosDe(e, d, errores)
   const rentaAqui = leerCampo(e.rentaAqui, 'rentaAqui', errores, { cero: true })
   const aqui = alquilerDe(origen, rentaAqui, e.perfil, d, hoy)
   const incompleto = (falta: Falta | null): Vista => ({ tipo: 'incompleto', falta, errores })
@@ -189,8 +209,8 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
     if (Object.keys(errores).length) return incompleto(null)
     if (neto === null) return incompleto('netoDivisa')
     if (!aqui) return incompleto('rentaAqui')
-    const costo = calcularCosto(gastos, aqui.importe, peru, peru)
-    const r = cobroEnDivisa(neto, e.monedaCobro, costo, tasas, { comision: comision / 100, alquilerEnLaMisma: e.alquilerEnDivisa })
+    const costo = calcularCosto(gastos, aqui.importe, peru, peru, { fijos: fijos.soles, tasas })
+    const r = cobroEnDivisa(neto, e.monedaCobro, costo, tasas, { comision: comision / 100, alquilerEnLaMisma: e.alquilerEnDivisa, fijosEnLaMisma: fijos.enMoneda })
     const queda = r.escenarios.find((x) => x.variacion === 0)!.queda
     // Lo que de verdad llega en soles, ya descontada la comisión.
     const recibido = Math.max(costo.total.valor + queda.valor, 1)
@@ -210,8 +230,9 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   if (!aqui) return incompleto('rentaAqui')
   if (!alla) return incompleto('rentaAlla')
 
-  const cAqui = calcularCosto(gastos, aqui.importe, peru, peru)
-  const cAlla = calcularCosto(gastos, alla.importe, destino.pais, peru)
+  const sinCambio = { iguales: GRUPOS.filter((g) => e.iguales.includes(g.id)).flatMap((g) => [...g.rubros]), fijos: fijos.soles, tasas }
+  const cAqui = calcularCosto(gastos, aqui.importe, peru, peru, sinCambio)
+  const cAlla = calcularCosto(gastos, alla.importe, destino.pais, peru, sinCambio)
   const netoDestino = oferta === null ? undefined : promedioMensual(oferta, Number(e.pagas))
   const r = comparar({ netoOrigen: neto, netoDestino, origen: cAqui, destino: cAlla })
   // Todo a cero y hoy no alcanza: no hay sueldo con el que dibujar el mes.
@@ -220,21 +241,12 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   const quedaAlla = r.quedaDestino ?? comparar({ netoOrigen: neto, netoDestino: sueldoAlla, origen: cAqui, destino: cAlla }).quedaDestino!
   const f = tasaEntre(destino.pais.moneda, e.moneda, tasas)
 
-  const grupoDe = (c: Rubro | 'alquiler'): IdGasto => (c === 'alquiler' ? c : GRUPOS.find((g) => (g.rubros as readonly Rubro[]).includes(c))!.id)
-  const cambios = new Map<IdGasto, number>()
-  for (const x of gastosQueMasCambian(cAqui, cAlla, tasas)) cambios.set(grupoDe(x.concepto), (cambios.get(grupoDe(x.concepto)) ?? 0) + x.diferencia)
-  const [id, diferencia] = [...cambios].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]!
-
   return {
     tipo: 'comparacion', errores, veredicto: concluir(r.veredicto, sueldoAlla, r), hoyFalta: r.quedaOrigen.valor < 0,
-    aqui: lado(origen.nombre, neto, r.quedaOrigen, cAqui, aqui.margen, e.moneda, d),
-    alla: lado(destino.nombre, sueldoAlla, quedaAlla, cAlla, alla.margen, e.moneda, d),
+    aqui: lado(origen.nombre, neto, r.quedaOrigen, cAqui, aqui.margen, e.moneda, d, e.iguales),
+    alla: lado(destino.nombre, sueldoAlla, quedaAlla, cAlla, alla.margen, e.moneda, d, e.iguales),
     igual: porFactor(r.sueldoParaVivirIgual, f),
     igualLocal: { valor: r.sueldoParaVivirIgual.valor, moneda: destino.pais.moneda },
-    mayorCambio: {
-      id, nombre: GRUPOS.find((g) => g.id === id)?.nombre ?? 'Alquiler',
-      diferencia: diferencia * tasaEntre('PEN', e.moneda, tasas),
-    },
   }
 }
 
