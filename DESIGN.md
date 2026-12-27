@@ -23,7 +23,7 @@ Onest (variable, 400 a 700), alojada en el proyecto. Texto de 16 px, notas de 15
 
 ## Composición
 - Tres situaciones como pestañas: explorar, oferta y cobro en divisa.
-- Formulario a la izquierda (320 px) y resultado a la derecha. En móvil, una columna: datos, resultado, gastos, ajustes, ciudades y notas.
+- Formulario a la izquierda (368 px) y resultado a la derecha. En móvil, una columna: datos, resultado, gastos, ajustes y notas.
 - El único panel con fondo es el del resultado. El resto se separa con espacio y líneas finas.
 - El resultado son números: un titular con la cifra y una tabla «Sueldo, Gastos, Te queda» con un lugar por columna. Las frases solo aparecen si cambian cómo se lee la cifra.
 - Los ajustes menos usados van plegados; si contienen un error, se abren solos.

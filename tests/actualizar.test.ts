@@ -11,7 +11,7 @@ const HOY = '2026-12-26'
 let carpeta: string
 const texto = (a: string) => readFile(join(carpeta, a), 'utf8')
 const caida = () => Promise.reject(new Error('HTTP 503'))
-const todoCaido: Obtenedores = { alquileres: { bcrp: caida, zillow: caida }, paises: caida, cambio: caida }
+const todoCaido: Obtenedores = { alquileres: { bcrp: caida, otra: caida }, paises: caida, cambio: caida }
 
 beforeEach(async () => {
   carpeta = await mkdtemp(join(tmpdir(), 'datos-'))
@@ -37,27 +37,27 @@ it('actualiza lo válido aunque otra fuente falle o traiga un salto', async () =
   const avisos = await actualizar(carpeta, HOY, {
     ...todoCaido,
     alquileres: {
-      a: async () => [{ ...de('miami'), valor: de('miami').valor + 10 }],
-      b: async () => [{ ...de('barcelona'), valor: de('barcelona').valor * 2 }],
+      a: async () => [{ ...de('lima/surco'), valor: de('lima/surco').valor * 1.1 }],
+      b: async () => [{ ...de('lima/lince'), valor: de('lima/lince').valor * 2 }],
     },
   })
   const nuevos = (await leer(carpeta, 'alquileres.json'))!
-  expect(nuevos.find((a) => a.id === 'miami')!.valor).toBe(de('miami').valor + 10)
-  expect(nuevos.find((a) => a.id === 'barcelona')).toEqual(de('barcelona'))
-  expect(avisos.some((a) => a.startsWith('barcelona: rechazado, salto'))).toBe(true)
+  expect(nuevos.find((a) => a.id === 'lima/surco')!.valor).toBe(de('lima/surco').valor * 1.1)
+  expect(nuevos.find((a) => a.id === 'lima/lince')).toEqual(de('lima/lince'))
+  expect(avisos.some((a) => a.startsWith('lima/lince: rechazado, salto'))).toBe(true)
 })
 
 it('un salto real entra cuando una publicación posterior lo confirma', async () => {
-  const previo = (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!
+  const previo = (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'lima/lince')!
   const lectura = (valor: number, fechaDato: string): Obtenedores => ({
     ...todoCaido, alquileres: { a: async () => [{ ...previo, valor, fechaDato }] },
   })
-  const valor = async () => (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'barcelona')!.valor
-  await actualizar(carpeta, '2026-12-26', lectura(1500, '2026-06-30'))
-  await actualizar(carpeta, '2027-01-20', lectura(1500, '2026-06-30'))
+  const valor = async () => (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'lima/lince')!.valor
+  await actualizar(carpeta, '2026-12-26', lectura(previo.valor * 1.5, '2026-09-30'))
+  await actualizar(carpeta, '2027-01-20', lectura(previo.valor * 1.5, '2026-09-30'))
   expect(await valor()).toBe(previo.valor)
-  await actualizar(carpeta, '2027-02-03', lectura(1510, '2026-09-30'))
-  expect(await valor()).toBe(1510)
+  await actualizar(carpeta, '2027-02-03', lectura(previo.valor * 1.51, '2026-12-31'))
+  expect(await valor()).toBe(previo.valor * 1.51)
   expect(await leer(carpeta, 'pendientes.json')).toEqual({})
 })
 
@@ -119,15 +119,15 @@ it.each([['CAN', 'USD'], ['ESP', 'USD'], ['BLZ', 'USD'], ['CHL', 'USD']])('detec
 })
 
 it('detecta alquileres imposibles, futuros o ausentes', async () => {
-  const a = (await leer(carpeta, 'alquileres.json'))!.find((x) => x.id === 'barcelona')!
+  const a = (await leer(carpeta, 'alquileres.json'))!.find((x) => x.id === 'lima/lince')!
   const con = async (c: Partial<Alquiler>) => {
     await writeFile(join(carpeta, 'alquileres.json'), JSON.stringify([{ ...a, ...c }]))
     return verificar(carpeta, HOY)
   }
   expect((await con({ moneda: 'PEN' })).errores[0]).toMatch(/moneda/)
-  expect((await con({ valor: 9 })).errores[0]).toMatch(/imposible/)
+  expect((await con({ valor: 1 })).errores[0]).toMatch(/imposible/)
   expect((await con({ fechaDato: '2030-01-01' })).errores[0]).toMatch(/futura/)
-  expect((await con({})).avisos).toContain('miami: sin alquiler')
+  expect((await con({})).avisos).toContain('lima/surco: sin alquiler')
 })
 
 it('avisa si el tipo de cambio es antiguo', async () => {

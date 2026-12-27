@@ -36,7 +36,7 @@ export type Estado = {
   origen: string
   perfil: Perfil
   neto: string
-  /** Identificador de la ciudad o `pais/XXX`. */
+  /** `pais/XXX`. */
   destino: string
   oferta: string
   pagas: '12' | '13' | '14'
@@ -44,6 +44,8 @@ export type Estado = {
   rentaAqui: string
   rentaAlla: string
   gastos: Record<IdGrupo, string>
+  /** Lo que se pagará en el destino, en su moneda. Vacío: se estima. */
+  gastosAlla: Record<IdGrupo, string>
   /** Gastos que se seguirán pagando igual, en soles, al mudarse. */
   iguales: IdGrupo[]
   fijos: Fijo[]
@@ -54,23 +56,26 @@ export type Estado = {
 }
 
 export const NETO_EJEMPLO = '4,500'
+/** Alquiler de ejemplo en España, en euros. Se señala como ejemplo en la página. */
+export const RENTA_EJEMPLO = '900'
+const VACIOS: Record<IdGrupo, string> = { comida: '', transporte: '', salud: '', casa: '', resto: '', educacion: '' }
 export const INICIAL: Estado = {
-  modo: 'explorar', origen: 'lima/jesus-maria', perfil: 'sola', neto: NETO_EJEMPLO, destino: 'barcelona',
-  oferta: '', pagas: '12', moneda: 'PEN', rentaAqui: '', rentaAlla: '',
-  gastos: { comida: '', transporte: '', salud: '', casa: '', resto: '', educacion: '' },
+  modo: 'explorar', origen: 'lima/jesus-maria', perfil: 'sola', neto: NETO_EJEMPLO, destino: 'pais/ESP',
+  oferta: '', pagas: '12', moneda: 'PEN', rentaAqui: '', rentaAlla: RENTA_EJEMPLO,
+  gastos: VACIOS, gastosAlla: VACIOS,
   iguales: [], fijos: [],
   monedaCobro: 'USD', netoDivisa: '1,500', comision: '2', alquilerEnDivisa: false,
 }
 
-/** Al cambiar de destino, la oferta y el alquiler anteriores dejan de valer: son de otro lugar y otra moneda. */
+/** Al cambiar de destino, la oferta, el alquiler y los gastos de allá dejan de valer: son de otro lugar y otra moneda. */
 export function cambiar(e: Estado, cambio: Partial<Estado>): Estado {
   const nuevo = { ...e, ...cambio }
-  if (cambio.destino !== undefined && cambio.destino !== e.destino) Object.assign(nuevo, { oferta: '', rentaAlla: '', pagas: '12' })
+  if (cambio.destino !== undefined && cambio.destino !== e.destino) Object.assign(nuevo, { oferta: '', rentaAlla: '', gastosAlla: VACIOS, pagas: '12' })
   if (cambio.origen !== undefined && cambio.origen !== e.origen) nuevo.rentaAqui = ''
   return nuevo
 }
 
-export type Campo = 'neto' | 'oferta' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa' | 'comision' | IdGrupo | `fijo${number}`
+export type Campo = 'neto' | 'oferta' | 'rentaAqui' | 'rentaAlla' | 'netoDivisa' | 'comision' | IdGrupo | `alla-${IdGrupo}` | `fijo${number}`
 export type Errores = Partial<Record<Campo, string>>
 
 const MAXIMO = 1e9
@@ -121,11 +126,29 @@ function gastosDe(e: Estado, d: Datos, errores: Errores): Gastos {
   for (const { id, rubros } of GRUPOS) {
     const n = leerCampo(e.gastos[id], id, errores, { cero: true })
     if (n === null) continue
-    const suma = rubros.reduce((s, r) => s + g[r], 0)
-    for (const r of rubros) g[r] = suma > 0 ? (g[r] * n) / suma : n / rubros.length
+    Object.assign(g, repartir(n, rubros, g))
   }
   return g
 }
+
+function repartir(n: number, rubros: readonly Rubro[], pesos: Gastos): Partial<Gastos> {
+  const suma = rubros.reduce((s, r) => s + pesos[r], 0)
+  return Object.fromEntries(rubros.map((r) => [r, suma > 0 ? (pesos[r] * n) / suma : n / rubros.length]))
+}
+
+/** Gastos escritos para el destino. Los fijos no cuentan: ya se sabe cuánto costarán. */
+function propiosDe(e: Estado, d: Datos, errores: Errores): Partial<Gastos> {
+  const pesos = gastosDePartida(d.canasta, e.perfil)
+  const propios: Partial<Gastos> = {}
+  for (const { id, rubros } of GRUPOS) {
+    if (e.iguales.includes(id)) continue
+    const n = leerCampo(e.gastosAlla[id], `alla-${id}`, errores, { cero: true })
+    if (n !== null) Object.assign(propios, repartir(n, rubros, pesos))
+  }
+  return propios
+}
+
+const rubrosFijos = (e: Estado) => GRUPOS.filter((g) => e.iguales.includes(g.id)).flatMap((g) => [...g.rubros])
 
 /** Suma de los gastos fijos: todos en soles y, aparte, los que ya están en `moneda`. */
 function fijosDe(e: Estado, d: Datos, errores: Errores) {
@@ -147,6 +170,13 @@ export function alquilerEstimado(id: string, perfil: Perfil, d: Datos, hoy: stri
 export function gastosEstimados(d: Datos, perfil: Perfil): Record<IdGrupo, number> {
   const g = gastosDePartida(d.canasta, perfil)
   return Object.fromEntries(GRUPOS.map(({ id, rubros }) => [id, rubros.reduce((s, r) => s + g[r], 0)])) as Record<IdGrupo, number>
+}
+
+/** Lo que se estima para cada grupo en el destino, en su moneda, sin contar lo escrito para allá. */
+export function estimadosAlla(e: Estado, d: Datos): Record<IdGrupo, number> {
+  const peru = d.paises.find((p) => p.codigo === 'PER')!
+  const c = calcularCosto(gastosDe(e, d, {}), exacto(0), buscarLugar(e.destino, d).pais, peru, { iguales: rubrosFijos(e), tasas: d.cambio.tasas })
+  return Object.fromEntries(GRUPOS.map(({ id, rubros }) => [id, rubros.reduce((s, r) => s + c.rubros[r].valor, 0)])) as Record<IdGrupo, number>
 }
 
 function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos, iguales: readonly IdGrupo[] = []): Lado {
@@ -224,13 +254,14 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
   const neto = leerCampo(e.neto, 'neto', errores)
   const rentaAlla = leerCampo(e.rentaAlla, 'rentaAlla', errores, { cero: true })
   const oferta = e.modo === 'oferta' ? leerCampo(e.oferta, 'oferta', errores) : null
+  const propios = propiosDe(e, d, errores)
   const alla = alquilerDe(destino, rentaAlla, e.perfil, d, hoy)
   if (Object.keys(errores).length) return incompleto(null)
   if (neto === null) return incompleto('neto')
   if (!aqui) return incompleto('rentaAqui')
   if (!alla) return incompleto('rentaAlla')
 
-  const sinCambio = { iguales: GRUPOS.filter((g) => e.iguales.includes(g.id)).flatMap((g) => [...g.rubros]), fijos: fijos.soles, tasas }
+  const sinCambio = { iguales: rubrosFijos(e), propios, fijos: fijos.soles, tasas }
   const cAqui = calcularCosto(gastos, aqui.importe, peru, peru, sinCambio)
   const cAlla = calcularCosto(gastos, alla.importe, destino.pais, peru, sinCambio)
   const netoDestino = oferta === null ? undefined : promedioMensual(oferta, Number(e.pagas))
@@ -248,16 +279,4 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
     igual: porFactor(r.sueldoParaVivirIgual, f),
     igualLocal: { valor: r.sueldoParaVivirIgual.valor, moneda: destino.pais.moneda },
   }
-}
-
-export type Destino = { id: string; nombre: string; igual: Importe }
-/** Sueldo para vivir igual en cada ciudad con alquiler, de menor a mayor. */
-export function explorar(e: Estado, d: Datos, hoy: string): Destino[] {
-  return d.alquileres
-    .filter((a) => a.pais !== 'PER')
-    .flatMap((a) => {
-      const v = calcular({ ...cambiar(e, { destino: a.id }), modo: 'explorar', rentaAlla: a.id === e.destino ? e.rentaAlla : '' }, d, hoy)
-      return v.tipo === 'comparacion' ? [{ id: a.id, nombre: a.ciudad, igual: v.igual }] : []
-    })
-    .sort((a, b) => a.igual.valor - b.igual.valor)
 }

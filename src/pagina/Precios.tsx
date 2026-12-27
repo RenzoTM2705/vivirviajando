@@ -16,13 +16,13 @@ const FILA = 'border-t border-linea'
 const CELDA = 'num py-2.5 pl-3 text-right'
 
 /** Contenido propio de cada destino, generado en el servidor. */
-export function Precios({ destino, nombre, pais, datos, hoy }: { destino: string; nombre: string; pais: string; datos: Datos; hoy: string }) {
+export function Precios({ destino, nombre, datos, hoy }: { destino: string; nombre: string; datos: Datos; hoy: string }) {
   const lista = diferencias(destino, datos, hoy)
-  const { moneda } = datos.paises.find((p) => p.nombre === pais)!
+  const { moneda } = datos.paises.find((p) => `pais/${p.codigo}` === destino)!
   const base = alquilerEstimado(INICIAL.origen, 'sola', datos, hoy)
   const tasa = datos.cambio.tasas[moneda]?.valor
   // Alquileres de ejemplo redondos, en torno a lo que cuesta un departamento en Jesús María.
-  const ejemplos = destino.startsWith('pais/') && base && tasa
+  const ejemplos = base && tasa
     ? [0.5, 1, 1.5, 2].map((f) => Number((base * tasa * f).toPrecision(1)))
     : []
   const filas = [...new Set(ejemplos)].flatMap((renta) => {
@@ -32,7 +32,7 @@ export function Precios({ destino, nombre, pais, datos, hoy }: { destino: string
   return (
     <section className="asoma mt-12 grid items-start gap-x-16 gap-y-10 md:grid-cols-2">
       <div>
-        <h2>Precios en {pais} frente a Perú</h2>
+        <h2>Precios en {nombre} frente a Perú</h2>
         <table className="mt-3 w-full border-collapse border-b border-linea">
           <thead className="sr-only"><tr><th scope="col">Gasto</th><th scope="col">Diferencia</th></tr></thead>
           <tbody>

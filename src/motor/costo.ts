@@ -11,8 +11,8 @@ export const MARGEN_PRECIOS = 0.1
 export const METROS: Record<Perfil, number> = { sola: 45, pareja: 60 }
 
 /**
- * Alquiler mensual en la moneda del país. Devuelve `null` si el dato venció: la ciudad pasa
- * a país estimado y hay que pedir el alquiler a la persona.
+ * Alquiler mensual en la moneda del país. Devuelve `null` si el dato venció:
+ * entonces hay que pedirlo a la persona.
  */
 export function estimarAlquiler(
   a: Alquiler, pais: Pais, metros: number, tasas: Cambio['tasas'], hoy: string,
@@ -40,12 +40,14 @@ export type SinCambio = {
   iguales?: readonly Rubro[]
   /** Gastos fijos aparte de los rubros, en soles. */
   fijos?: number
+  /** Lo que la persona dice que pagará allá, en la moneda del destino. Sustituye al estimado. */
+  propios?: Partial<Record<Rubro, number>>
 }
 
 /** Cuánto cuesta en `destino` lo que en Lima cuesta `gastos` (en soles). */
 export function calcularCosto(
   gastos: Gastos, alquiler: Importe, destino: Pais, peru: Pais,
-  { iguales = [], fijos = 0, tasas = {} }: SinCambio & { tasas?: Cambio['tasas'] } = {},
+  { iguales = [], fijos = 0, propios = {}, tasas = {} }: SinCambio & { tasas?: Cambio['tasas'] } = {},
 ): Costo {
   if (peru.codigo !== 'PER') throw new Error('La referencia de precios debe ser Perú')
   if (destino.anioPpp !== peru.anioPpp || destino.anioAjuste !== peru.anioAjuste) {
@@ -66,6 +68,11 @@ export function calcularCosto(
       if (gastos[r] < 0 || !Number.isFinite(gastos[r])) throw new RangeError(`Gasto no válido en ${r}`)
       if (enPeru) return [r, exacto(gastos[r])]
       if (iguales.includes(r)) return [r, exacto(gastos[r] * porSol)]
+      const propio = propios[r]
+      if (propio !== undefined) {
+        if (propio < 0 || !Number.isFinite(propio)) throw new RangeError(`Gasto no válido en ${r}`)
+        return [r, exacto(propio)]
+      }
       return [r, conMargen(gastos[r] * factor(r), MARGEN_PRECIOS)]
     }),
   ) as Record<Rubro, Importe>

@@ -24,9 +24,10 @@ const costoCiudad = (id: string, perfil: Perfil) => {
 for (const [perfil, neto, zona] of [['sola', 4564, 'lima/jesus-maria'], ['pareja', 8000, 'lima/surco']] as const) {
   const lima = costoCiudad(zona, perfil)!
   console.log(`\n${perfil.toUpperCase()}, S/ ${n(neto)} netos de promedio, ${zona}: gasta S/ ${rango(lima.total)}, alquiler ${n(lima.alquiler.valor)}, quedan ${n(neto - lima.total.valor)}`)
-  for (const id of ['barcelona', 'miami', 'nueva-york', 'los-angeles', 'toronto', 'vancouver', 'montreal']) {
-    const c = costoCiudad(id, perfil)
-    if (!c) continue
+  // Sin alquileres del destino, se supone el doble del de Lima.
+  for (const id of ['ESP', 'USA', 'CAN', 'CHL', 'MEX', 'BRA']) {
+    const p = pais(id)
+    const c = calcularCosto(gastosDePartida(canasta, perfil), exacto(2 * lima.alquiler.valor * tasaEntre('PEN', p.moneda, tasas)), p, pais('PER'))
     const r = comparar({ netoOrigen: neto, origen: lima, destino: c })
     const top = gastosQueMasCambian(lima, c, tasas)[0]!
     console.log(`  ${id.padEnd(12)} ${c.moneda} gasto ${n(c.total.valor)} | alquiler ${n(c.alquiler.valor)} | neto para vivir igual ${rango(r.sueldoParaVivirIgual)} | S/ ${n(r.sueldoParaVivirIgual.valor * tasaEntre(c.moneda, 'PEN', tasas))} | más cambia: ${top.concepto}`)

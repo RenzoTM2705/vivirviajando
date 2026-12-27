@@ -10,40 +10,39 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => fallos.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error') fallos.push(m.text()) })
   await page.goto('/')
-  await expect(h1(page)).toContainText('Barcelona')
+  await expect(h1(page)).toContainText('España')
   ;(page as unknown as { fallos: string[] }).fallos = fallos
 })
 test.afterEach(({ page }) => {
   expect((page as unknown as { fallos: string[] }).fallos).toEqual([])
 })
 
-test('explorar: da un sueldo y permite cambiar de ciudad en la lista', async ({ page }) => {
-  await expect(h1(page)).toHaveText(/Necesitas S\/\s[\d,]+ al mes en Barcelona/)
-  await page.getByRole('button', { name: /^Miami/ }).click()
-  await expect(h1(page)).toContainText('en Miami')
-  await expect(page.getByLabel('Te irías a')).toHaveValue('miami')
-  await expect(h1(page)).toBeInViewport()
-  await expect(page.getByRole('status').first()).toContainText('Miami')
+test('da un sueldo de ejemplo y al cambiar de país pide el alquiler', async ({ page }) => {
+  await expect(h1(page)).toHaveText(/Necesitas S\/\s[\d,]+ al mes en España/)
+  await expect(page.getByText('Ejemplo: pon el tuyo.')).toBeVisible()
+  await page.getByLabel('Te irías a').selectOption({ label: 'Chile' })
+  await expect(page.getByLabel('Alquiler allá')).toHaveValue('')
+  await expect(page.getByRole('status').first()).toContainText('Escribe el alquiler en Chile')
 })
 
 test('oferta: veredicto, moneda y sueldo insuficiente', async ({ page }) => {
   await elegir(page, 'Tengo una oferta')
   await expect(page.getByText('Escribe la oferta para comparar')).toBeVisible()
   await page.getByLabel('Oferta neta al mes').fill('4000')
-  await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
+  await expect(h1(page)).toHaveText('Vivirías mejor en España')
   await page.getByText('€', { exact: true }).first().click()
-  await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
+  await expect(h1(page)).toHaveText('Vivirías mejor en España')
   await page.getByLabel('Oferta neta al mes').fill('900')
-  await expect(h1(page)).toHaveText('Ese sueldo no cubre tus gastos en Barcelona')
+  await expect(h1(page)).toHaveText('Ese sueldo no cubre tus gastos en España')
   await expect(page.getByRole('row', { name: /^Te queda/ })).toContainText('−€')
-  await page.getByLabel('Te irías a').selectOption('toronto')
+  await page.getByLabel('Te irías a').selectOption('pais/CAN')
   await expect(page.getByLabel('Oferta neta al mes')).toHaveValue('')
 })
 
 test('país sin alquiler: lo pide y después compara', async ({ page }) => {
   await page.getByLabel('Te irías a').selectOption({ label: 'México' })
   await expect(h1(page)).toHaveText('Escribe el alquiler en México')
-  await page.getByLabel('Alquiler al mes en México').fill('9000')
+  await page.getByLabel('Alquiler allá').fill('9000')
   await expect(h1(page)).toContainText('al mes en México')
 })
 
@@ -69,7 +68,7 @@ test('errores: se señalan en el campo y se recupera', async ({ page }) => {
 
 test('gastos propios y bruto a neto', async ({ page }) => {
   const antes = await h1(page).textContent()
-  await page.getByLabel('Alquiler en Barcelona').fill('700')
+  await page.getByLabel('Alquiler allá').fill('700')
   await expect(h1(page)).not.toHaveText(antes!)
   await page.getByText('Solo sé mi sueldo bruto').click()
   const anio = Number(fechaEnLima().slice(0, 4))
@@ -92,7 +91,7 @@ test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
   await expect(page.getByRole('radio', { name: 'Tengo una oferta' })).toBeChecked()
   await page.getByRole('radio', { name: 'Tengo una oferta' }).focus()
   const vistos: string[] = []
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 42; i++) {
     await page.keyboard.press('Tab')
     const f = await page.evaluate(() => {
       const a = document.activeElement as HTMLElement
@@ -114,11 +113,11 @@ test('no desborda, ni con importes enormes ni nombres largos', async ({ page }) 
   }
   for (const width of ancho < 500 ? [320, ancho] : [768, ancho]) {
     await page.setViewportSize({ width, height: 800 })
-    await elegir(page, 'Explorar ciudades')
+    await elegir(page, 'Cuánto necesito')
     await sinDesborde('explorar')
     await elegir(page, 'Tengo una oferta')
     await page.getByLabel('Te irías a').selectOption({ label: 'San Vicente y las Granadinas' })
-    await page.getByLabel('Alquiler al mes en').fill('90000000')
+    await page.getByLabel('Alquiler allá').fill('90000000')
     await page.getByLabel('Oferta neta al mes').fill('900000000')
     await sinDesborde('importes enormes')
     await page.getByLabel('Oferta neta al mes').fill('5')
@@ -127,7 +126,7 @@ test('no desborda, ni con importes enormes ni nombres largos', async ({ page }) 
     await sinDesborde('divisa')
     await page.getByLabel('Te irías a').count()
     await elegir(page, 'Tengo una oferta')
-    await page.getByLabel('Te irías a').selectOption('barcelona')
+    await page.getByLabel('Te irías a').selectOption('pais/ESP')
   }
 })
 
@@ -147,9 +146,8 @@ test('el sueldo no sale del navegador', async ({ page }) => {
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ''])
 })
 
-test('cita las fuentes de todas las ciudades de la lista', async ({ page }) => {
-  await page.getByLabel('Te irías a').selectOption({ label: 'México' })
-  for (const f of [/Zillow Observed/, /table 34-10-0133-01, \S+ de \d{4}\. This does not/, /Generalitat/]) await expect(page.getByRole('link', { name: f }).first()).toBeVisible()
+test('cita las fuentes', async ({ page }) => {
+  for (const f of [/BCRP/, /INEI/, /Banco Mundial/, /Frankfurter/]) await expect(page.getByRole('link', { name: f }).first()).toBeVisible()
 })
 
 test('404 con vuelta al inicio', async ({ page }) => {
@@ -157,7 +155,7 @@ test('404 con vuelta al inicio', async ({ page }) => {
   const r = await page.goto('/no-existe')
   expect(r!.status()).toBe(404)
   await page.getByRole('link', { name: 'Comparar mi sueldo' }).click()
-  await expect(h1(page)).toContainText('Barcelona')
+  await expect(h1(page)).toContainText('España')
   ;(page as unknown as { fallos: string[] }).fallos.length = 0
 })
 
@@ -165,7 +163,8 @@ test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ p
   test.skip(browserName !== 'chromium', 'permiso del portapapeles')
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await elegir(page, 'Tengo una oferta')
-  await page.getByLabel('Te irías a').selectOption('miami')
+  await page.getByLabel('Te irías a').selectOption('pais/USA')
+  await page.getByLabel('Alquiler allá').fill('1500')
   await page.getByLabel('Vives en').selectOption('lima/surco')
   await page.getByLabel('Sueldo neto al mes').fill('7654')
   await page.getByLabel('Oferta neta al mes').fill('9000')
@@ -176,7 +175,7 @@ test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ p
     return page.evaluate(() => navigator.clipboard.readText())
   }
   const sin = await copiar()
-  expect(sin).toContain('/lima-vs-miami#')
+  expect(sin).toContain('/pais/estados-unidos#')
   expect(sin).not.toMatch(/7654|9000/)
   await page.getByLabel('Incluir mi sueldo').check()
   await expect(page.getByText('Enlace copiado.')).toHaveCount(0)
@@ -197,7 +196,7 @@ test('compartir: guarda una imagen PNG', async ({ page }) => {
     const baja = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Guardar imagen' }).click()
     const archivo = await baja
-    expect(archivo.suggestedFilename()).toBe('vivirviajando-lima-vs-barcelona.png')
+    expect(archivo.suggestedFilename()).toBe('vivirviajando-espana.png')
     await archivo.saveAs(test.info().outputPath(`imagen-${con}.png`))
     await expect(page.getByText('Imagen guardada')).toBeVisible()
   }
@@ -207,7 +206,7 @@ test('páginas para buscadores: título, dirección canónica, portada y conteni
   test.setTimeout(40_000)
   const mapa = await (await request.get('/sitemap.xml')).text()
   const rutas = [...mapa.matchAll(/<loc>[^<]*?\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/')
-  expect(rutas).toHaveLength(38)
+  expect(rutas).toHaveLength(31)
   const titulos = new Set<string>()
   for (const r of rutas) {
     const res = await request.get(r)
@@ -220,7 +219,7 @@ test('páginas para buscadores: título, dirección canónica, portada y conteni
   }
   expect(titulos.size).toBe(rutas.length)
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml')
-  for (const r of ['/pais/mexico', '/lima-vs-nueva-york', '/cobro-en-dolares', '/metodologia']) {
+  for (const r of ['/pais/mexico', '/pais/san-vicente-y-las-granadinas', '/cobro-en-dolares', '/metodologia']) {
     await page.goto(r)
     await expect(h1(page)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth), r).toBeLessThanOrEqual(page.viewportSize()!.width)
@@ -228,7 +227,7 @@ test('páginas para buscadores: título, dirección canónica, portada y conteni
 })
 
 test('lo escrito se conserva entre páginas y el contenido sigue al destino', async ({ page }) => {
-  await page.goto('/lima-vs-barcelona')
+  await page.goto('/pais/espana')
   const precios = page.getByRole('heading', { name: 'Precios en España frente a Perú' })
   await expect(precios).toBeVisible()
   await page.getByLabel('Sueldo neto al mes').fill('8123')
@@ -239,12 +238,12 @@ test('lo escrito se conserva entre páginas y el contenido sigue al destino', as
   await page.goBack()
   await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('8123')
   await expect(h1(page)).toHaveText('Escribe el alquiler en México')
-  await page.getByRole('link', { name: 'Lima o Barcelona' }).click()
-  await expect(h1(page)).toContainText('Barcelona')
+  await page.getByRole('link', { name: 'Vivir en España' }).click()
+  await expect(h1(page)).toContainText('España')
   await elegir(page, 'Cobro en US$ o €')
   await expect(precios).toHaveCount(0)
-  await page.getByRole('link', { name: 'Lima o Miami' }).click()
-  await expect(h1(page)).toContainText('al mes en Miami')
+  await page.getByRole('link', { name: 'Vivir en Chile' }).click()
+  await expect(h1(page)).toContainText('en Chile')
   await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('8123')
   await page.getByRole('link', { name: 'Cobrar en dólares' }).click()
   await expect(h1(page)).toContainText('Te quedarían')
@@ -258,7 +257,7 @@ test('enviar sin importes no revela la conclusión', async ({ page }) => {
   await page.getByLabel('Oferta neta al mes').fill('900')
   await page.getByRole('button', { name: 'Enviar enlace' }).click()
   const d = await page.evaluate(() => (window as unknown as { enviado: ShareData }).enviado)
-  expect(d.title).toBe('¿Me conviene mudarme a Barcelona?')
+  expect(d.title).toBe('¿Me conviene mudarme a España?')
   expect(d.url).not.toContain('900')
   const baja = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Guardar imagen' }).click()
@@ -272,7 +271,7 @@ test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ p
   expect(h['x-content-type-options']).toBe('nosniff')
   const errores: string[] = []
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
-  await page.goto('/lima-vs-miami')
+  await page.goto('/pais/espana')
   await page.getByLabel('Sueldo neto al mes').fill('6000')
   const baja = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Guardar imagen' }).click()
@@ -285,7 +284,7 @@ test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ p
 test('un distrito sin dato pide el alquiler y luego calcula', async ({ page }) => {
   await page.getByLabel('Vives en').selectOption({ label: 'San Juan de Lurigancho' })
   await expect(h1(page)).toHaveText('Escribe tu alquiler de hoy')
-  await page.getByLabel('Tu alquiler de hoy').fill('900')
+  await page.getByLabel('Alquiler hoy').fill('900')
   await expect(h1(page)).toContainText('Necesitas')
   await expect(page.getByRole('columnheader', { name: 'San Juan de Lurigancho' })).toBeVisible()
 })
@@ -301,7 +300,7 @@ test('con movimiento reducido nada se anima', async ({ page }) => {
 })
 
 test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) => {
-  await page.goto('/lima-vs-miami')
+  await page.goto('/pais/chile')
   const opaco = () => page.locator('.asoma').evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === '1'))
   await page.emulateMedia({ media: 'print' })
   expect(await opaco()).toBe(true)
@@ -310,7 +309,7 @@ test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) =
 test('no cita el alquiler estimado si se escribe el propio', async ({ page }) => {
   const bcrp = page.getByRole('link', { name: /BCRP/ })
   await expect(bcrp).toHaveCount(1)
-  await page.getByLabel('Tu alquiler de hoy').fill('1500')
+  await page.getByLabel('Alquiler hoy').fill('1500')
   await expect(bcrp).toHaveCount(0)
 })
 
@@ -363,4 +362,17 @@ test('las cifras del resultado nunca se parten en dos líneas', async ({ page })
       }
     }
   }
+})
+
+test('gastos de allá: se escriben en su moneda y se bloquean si son fijos', async ({ page }) => {
+  const comida = page.locator('dl > div').filter({ hasText: 'Comida' }).locator('.num')
+  const alla = page.getByLabel('Comida allá, en €')
+  await page.getByText('€', { exact: true }).first().click()
+  await alla.fill('310')
+  await expect(comida.last()).toHaveText(/€\s310$/)
+  await alla.fill('x')
+  await expect(alla).toHaveAccessibleDescription(/solo números/)
+  await page.getByLabel('Comida: fijo').check()
+  await expect(alla).toBeDisabled()
+  await expect(h1(page)).toContainText('Necesitas')
 })

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cargar, CIUDADES, FIJOS, OTROS_PAISES } from '../../../pagina/cargar.ts'
+import { cargar, DESTINOS, FIJOS } from '../../../pagina/cargar.ts'
 import { Comparador } from '../../../pagina/Comparador.tsx'
 import { rutaDe, slug } from '../../../pagina/enlaces.ts'
 import { Pie } from '../../../pagina/Marco.tsx'
@@ -11,10 +11,10 @@ export const revalidate = 86400
 export const dynamicParams = false
 type Props = { params: Promise<{ pais: string }> }
 
-export const generateStaticParams = () => OTROS_PAISES.map((p) => ({ pais: slug(p.nombre) }))
+export const generateStaticParams = () => DESTINOS.map((p) => ({ pais: slug(p.nombre) }))
 const buscar = async ({ params }: Props) => {
   const { pais } = await params
-  return OTROS_PAISES.find((p) => slug(p.nombre) === pais) ?? notFound()
+  return DESTINOS.find((p) => slug(p.nombre) === pais) ?? notFound()
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -33,9 +33,9 @@ export default async function EnPais(props: Props) {
   return (
     <>
       <Comparador datos={datos} hoyInicial={hoy} inicial={{ destino }}>
-        <Precios destino={destino} nombre={nombre} pais={nombre} datos={datos} hoy={hoy} />
+        <Precios destino={destino} nombre={nombre} datos={datos} hoy={hoy} />
       </Comparador>
-      <Pie ciudades={CIUDADES} />
+      <Pie />
     </>
   )
 }

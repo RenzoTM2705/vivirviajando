@@ -1,6 +1,6 @@
 import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import type { Datos, Errores, Estado } from './modelo.ts'
-import { NETO_EJEMPLO } from './modelo.ts'
+import { NETO_EJEMPLO, RENTA_EJEMPLO } from './modelo.ts'
 import { CampoImporte, Selector } from './Campos.tsx'
 import { simbolo } from './numeros.ts'
 
@@ -10,9 +10,8 @@ type Props = {
   errores: Errores
   cambiar: (c: Partial<Estado>) => void
   destino: { nombre: string; moneda: string; pais: string }
-  /** El alquiler no se puede estimar: se pide aquí mismo. */
-  pideAqui: boolean
-  pideAlla: boolean
+  /** Alquiler estimado del distrito; sin él hay que pedirlo. */
+  sugeridoAqui: string | undefined
   vencidas: Set<string>
 }
 
@@ -24,11 +23,9 @@ const IMPUESTOS: Record<string, readonly [string, string]> = {
 }
 const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es')
 
-export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pideAlla, vencidas }: Props) {
+export function Formulario({ e, datos, errores, cambiar, destino, sugeridoAqui, vencidas }: Props) {
   const distritos = datos.alquileres.filter((a) => a.pais === 'PER').map((a) => ({ id: a.id, nombre: a.zona ?? a.ciudad })).sort(porNombre)
   const conDato = new Set(distritos.map((x) => x.id))
-  const ciudades = datos.alquileres.filter((a) => a.pais !== 'PER').map((a) => ({ id: a.id, nombre: a.ciudad, pais: a.pais })).sort(porNombre)
-  const conCiudad = new Set(ciudades.map((c) => c.pais))
   const paises = datos.paises.filter((p) => p.codigo !== 'PER').sort(porNombre)
   const oficial = IMPUESTOS[destino.pais]
   const divisa = e.modo === 'divisa'
@@ -64,10 +61,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             <CampoImporte id="neto" rotulo={e.perfil === 'pareja' ? 'Sueldo neto al mes entre los dos' : 'Sueldo neto al mes'} unidad="S/" valor={e.neto} error={errores.neto} alCambiar={(neto) => cambiar({ neto })}
               ayuda={e.neto === NETO_EJEMPLO ? 'Ejemplo: pon el tuyo, con gratificaciones incluidas.' : 'Gratificaciones incluidas, repartidas en 12 meses.'} className={campo} />
             <Selector id="destino" rotulo="Te irías a" valor={e.destino} alCambiar={(v) => cambiar({ destino: v })} className={campo}>
-              <optgroup label="Ciudades con alquiler estimado">{ciudades.map((x) => <option key={x.id} value={x.id}>{x.nombre}{vencidas.has(x.id) ? ' (escribe el alquiler)' : ''}</option>)}</optgroup>
-              <optgroup label="Países: tú escribes el alquiler">
-                {paises.map((p) => <option key={p.codigo} value={`pais/${p.codigo}`}>{p.nombre}{conCiudad.has(p.codigo) ? ' (otra ciudad)' : ''}</option>)}
-              </optgroup>
+              {paises.map((p) => <option key={p.codigo} value={`pais/${p.codigo}`}>{p.nombre}</option>)}
             </Selector>
             {e.modo === 'oferta' && (
               <>
@@ -80,8 +74,10 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="Pon 0 si no pagas." className={`${campo} entra`} />}
-        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="Búscalo en un portal de anuncios." className={`${campo} entra`} />}
+        <CampoImporte id="rentaAqui" rotulo="Alquiler hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} sugerencia={sugeridoAqui}
+          ayuda={!sugeridoAqui ? 'Pon 0 si no pagas.' : e.rentaAqui.trim() ? undefined : 'Estimado: pon el tuyo.'} className={divisa ? campo : 'min-w-0'} />
+        {!divisa && <CampoImporte id="rentaAlla" rotulo="Alquiler allá" unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })}
+          ayuda={!e.rentaAlla.trim() ? 'Búscalo en un portal.' : destino.pais === 'ESP' && e.rentaAlla === RENTA_EJEMPLO ? 'Ejemplo: pon el tuyo.' : undefined} className="min-w-0" />}
       </div>
     </form>
   )

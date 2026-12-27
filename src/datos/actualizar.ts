@@ -4,9 +4,6 @@ import type { Alquiler, Cambio, Pais, Pendientes } from './esquema.ts'
 import { obtenerPaises } from './fuentes/banco-mundial.ts'
 import { obtenerLima } from './fuentes/bcrp.ts'
 import { obtenerCambio } from './fuentes/cambio.ts'
-import { obtenerCanada } from './fuentes/canada.ts'
-import { obtenerBarcelona } from './fuentes/catalunya.ts'
-import { obtenerZillow } from './fuentes/zillow.ts'
 import { confirmado, problemaPais, rechazoAlquiler, rechazoPais, rechazoTasa, type Rechazo } from './proteccion.ts'
 
 type AlFallar = (id: string, e: unknown) => void
@@ -17,12 +14,7 @@ export type Obtenedores = {
 }
 
 export const REALES: Obtenedores = {
-  alquileres: {
-    bcrp: obtenerLima,
-    catalunya: async (hoy) => [await obtenerBarcelona(hoy)],
-    zillow: obtenerZillow,
-    statcan: obtenerCanada,
-  },
+  alquileres: { bcrp: obtenerLima },
   paises: obtenerPaises,
   cambio: obtenerCambio,
 }

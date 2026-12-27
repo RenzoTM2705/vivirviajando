@@ -3,12 +3,18 @@ import type { Errores, Estado, Fijo, IdGrupo, MonedaVista } from './modelo.ts'
 import { GRUPOS, MAX_FIJOS } from './modelo.ts'
 
 const MARCA = 'size-5'
-const FILA = 'grid grid-cols-[minmax(0,1fr)_116px_44px] items-center gap-x-3'
+const miles = (n: number) => Math.round(n).toLocaleString('en-US')
+const FILA = 'grid items-center gap-x-2'
+const DOS = 'grid-cols-[minmax(0,1fr)_116px]'
+const CUATRO = 'grid-cols-[minmax(0,1fr)_84px_92px_32px] max-[359px]:grid-cols-[minmax(0,1fr)_66px_72px_28px] max-[359px]:gap-x-1.5'
 
-/** Gastos en Perú, con la opción de que no cambien al mudarse, y otros gastos fijos en cualquier moneda. */
-export function MisGastos({ e, errores, sugeridos, cambiar }: { e: Estado; errores: Errores; sugeridos: Record<IdGrupo, number>; cambiar: (c: Partial<Estado>) => void }) {
+/** Gastos de hoy y de allá, con la opción de que no cambien al mudarse, y otros gastos fijos en cualquier moneda. */
+export function MisGastos({ e, errores, sugeridos, sugeridosAlla, monedaAlla, cambiar }: {
+  e: Estado; errores: Errores; sugeridos: Record<IdGrupo, number>; sugeridosAlla: Record<IdGrupo, number>; monedaAlla: string; cambiar: (c: Partial<Estado>) => void
+}) {
   const zona = useRef<HTMLDivElement>(null)
   const divisa = e.modo === 'divisa'
+  const fila = `${FILA} ${divisa ? DOS : CUATRO}`
   const poner = (i: number, c: Partial<Fijo>) => cambiar({ fijos: e.fijos.map((x, n) => (n === i ? { ...x, ...c } : x)) })
   const enfocar = (selector: string) => requestAnimationFrame(() => zona.current?.querySelector<HTMLElement>(selector)?.focus())
   const nota = (id: string) => errores[id as keyof Errores] && <p id={`${id}-error`} className="mt-1 text-[15px] leading-tight font-semibold text-error">{errores[id as keyof Errores]}</p>
@@ -18,25 +24,29 @@ export function MisGastos({ e, errores, sugeridos, cambiar }: { e: Estado; error
   )
   return (
     <div ref={zona} className="mt-5">
-      <div className={`${FILA} text-[15px] text-tenue`} aria-hidden="true"><span /><span>S/ al mes</span>{!divisa && <span className="text-center">Fijo</span>}</div>
+      <div className={`${fila} text-[15px] leading-tight text-tenue`} aria-hidden="true"><span /><span>Hoy, S/</span>{!divisa && <><span>Allá, {monedaAlla}</span><span className="text-center">Fijo</span></>}</div>
       <ul className="mt-1 space-y-2">
         {GRUPOS.map((g) => (
           <li key={g.id}>
-            <div className={FILA}>
+            <div className={fila}>
               <label htmlFor={g.id} className="text-[15px] leading-tight font-semibold">{g.nombre}</label>
-              {importe(g.id, e.gastos[g.id], (t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } }), { className: 'control px-3', placeholder: Math.round(sugeridos[g.id]).toLocaleString('en-US') })}
+              {importe(g.id, e.gastos[g.id], (t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } }), { className: 'control px-2.5', placeholder: miles(sugeridos[g.id]) })}
+              {!divisa && importe(`alla-${g.id}`, e.iguales.includes(g.id) ? '' : e.gastosAlla[g.id], (t) => cambiar({ gastosAlla: { ...e.gastosAlla, [g.id]: t } }), {
+                className: 'control px-2.5 disabled:border-linea disabled:bg-suave', placeholder: miles(sugeridosAlla[g.id]), disabled: e.iguales.includes(g.id), 'aria-label': `${g.nombre} allá, en ${monedaAlla}`,
+              })}
               {!divisa && (
-                <label className="flex size-11 items-center justify-center">
+                <label className="flex h-12 items-center justify-center">
                   <input type="checkbox" className={MARCA} aria-label={`${g.nombre}: fijo, no cambia al mudarme`} checked={e.iguales.includes(g.id)}
                     onChange={(ev) => cambiar({ iguales: ev.target.checked ? [...e.iguales, g.id] : e.iguales.filter((x) => x !== g.id) })} />
                 </label>
               )}
             </div>
             {nota(g.id)}
+            {!divisa && nota(`alla-${g.id}`)}
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[15px] text-tenue">{divisa ? 'Vacío = estimado.' : 'Vacío = estimado. Fijo = pagarás los mismos soles allá.'}</p>
+      <p className="mt-2 text-[15px] text-tenue">{divisa ? 'Vacío = estimado.' : 'Vacío = estimado. Fijo = los mismos soles allá.'}</p>
 
       <h3 className="mt-6 text-[17px] font-bold">Otros gastos fijos</h3>
       <p className="text-[15px] text-tenue">Un préstamo, una suscripción en dólares…</p>

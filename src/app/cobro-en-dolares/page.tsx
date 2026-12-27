@@ -1,4 +1,4 @@
-import { cargar, CIUDADES } from '../../pagina/cargar.ts'
+import { cargar } from '../../pagina/cargar.ts'
 import { Comparador } from '../../pagina/Comparador.tsx'
 import { RUTA_COBRO } from '../../pagina/enlaces.ts'
 import { Pie } from '../../pagina/Marco.tsx'
@@ -13,5 +13,5 @@ export const metadata = metadatos({
 
 export default async function Cobro() {
   const { hoy, datos } = await cargar()
-  return <><Comparador datos={datos} hoyInicial={hoy} inicial={{ modo: 'divisa' }} /><Pie ciudades={CIUDADES} /></>
+  return <><Comparador datos={datos} hoyInicial={hoy} inicial={{ modo: 'divisa' }} /><Pie /></>
 }
