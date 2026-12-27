@@ -6,7 +6,8 @@ const MARCA = 'size-5'
 const miles = (n: number) => Math.round(n).toLocaleString('en-US')
 const FILA = 'grid items-center gap-x-2'
 const DOS = 'grid-cols-[minmax(0,1fr)_116px]'
-const CUATRO = 'grid-cols-[minmax(0,1fr)_84px_92px_32px] max-[359px]:grid-cols-[minmax(0,1fr)_66px_72px_28px] max-[359px]:gap-x-1.5'
+/** El nombre va en su propia línea, para que quepan cifras como 1,500,000. */
+const CUATRO = 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_32px] gap-y-1'
 
 /** Gastos de hoy y de allá, con la opción de que no cambien al mudarse, y otros gastos fijos en cualquier moneda. */
 export function MisGastos({ e, errores, sugeridos, sugeridosAlla, monedaAlla, cambiar }: {
@@ -17,20 +18,20 @@ export function MisGastos({ e, errores, sugeridos, sugeridosAlla, monedaAlla, ca
   const fila = `${FILA} ${divisa ? DOS : CUATRO}`
   const poner = (i: number, c: Partial<Fijo>) => cambiar({ fijos: e.fijos.map((x, n) => (n === i ? { ...x, ...c } : x)) })
   const enfocar = (selector: string) => requestAnimationFrame(() => zona.current?.querySelector<HTMLElement>(selector)?.focus())
-  const nota = (id: string) => errores[id as keyof Errores] && <p id={`${id}-error`} className="mt-1 text-[15px] leading-tight font-semibold text-error">{errores[id as keyof Errores]}</p>
+  const nota = (id: string, donde = '') => errores[id as keyof Errores] && <p id={`${id}-error`} className="mt-1 text-[15px] leading-tight font-semibold text-error">{donde}{errores[id as keyof Errores]}</p>
   const importe = (id: string, valor: string, alCambiar: (v: string) => void, resto: React.InputHTMLAttributes<HTMLInputElement>) => (
     <input id={id} type="text" inputMode="decimal" autoComplete="off" maxLength={16} value={valor} onChange={(ev) => alCambiar(ev.target.value)}
       aria-invalid={errores[id as keyof Errores] ? true : undefined} aria-describedby={errores[id as keyof Errores] ? `${id}-error` : undefined} {...resto} />
   )
   return (
     <div ref={zona} className="mt-5">
-      <div className={`${fila} text-[15px] leading-tight text-tenue`} aria-hidden="true"><span /><span>Hoy, S/</span>{!divisa && <><span>Allá, {monedaAlla}</span><span className="text-center">Fijo</span></>}</div>
-      <ul className="mt-1 space-y-2">
+      <div className={`${fila} text-[15px] leading-tight text-tenue`} aria-hidden="true">{divisa && <span />}<span>Hoy, S/</span>{!divisa && <><span>Allá, {monedaAlla}</span><span className="text-center">Fijo</span></>}</div>
+      <ul className={`mt-2.5 ${divisa ? 'space-y-2' : 'space-y-3'}`}>
         {GRUPOS.map((g) => (
           <li key={g.id}>
             <div className={fila}>
-              <label htmlFor={g.id} className="text-[15px] leading-tight font-semibold">{g.nombre}</label>
-              {importe(g.id, e.gastos[g.id], (t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } }), { className: 'control px-2.5', placeholder: miles(sugeridos[g.id]) })}
+              <label htmlFor={g.id} className={`text-[15px] leading-tight font-semibold ${divisa ? '' : 'col-span-3'}`}>{g.nombre}</label>
+              {importe(g.id, e.gastos[g.id], (t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } }), { className: 'control px-2.5', placeholder: miles(sugeridos[g.id]), 'aria-label': `${g.nombre} hoy, en soles` })}
               {!divisa && importe(`alla-${g.id}`, e.iguales.includes(g.id) ? '' : e.gastosAlla[g.id], (t) => cambiar({ gastosAlla: { ...e.gastosAlla, [g.id]: t } }), {
                 className: 'control px-2.5 disabled:border-linea disabled:bg-suave', placeholder: miles(sugeridosAlla[g.id]), disabled: e.iguales.includes(g.id), 'aria-label': `${g.nombre} allá, en ${monedaAlla}`,
               })}
@@ -41,8 +42,8 @@ export function MisGastos({ e, errores, sugeridos, sugeridosAlla, monedaAlla, ca
                 </label>
               )}
             </div>
-            {nota(g.id)}
-            {!divisa && nota(`alla-${g.id}`)}
+            {nota(g.id, divisa ? '' : 'Hoy: ')}
+            {!divisa && !e.iguales.includes(g.id) && nota(`alla-${g.id}`, 'Allá: ')}
           </li>
         ))}
       </ul>

@@ -35,7 +35,7 @@ export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boole
     if (e.modo === 'oferta') q.set('pagas', e.pagas)
     if (e.modo === 'divisa' && e.alquilerEnDivisa) q.set('alquiler-en-divisa', 'si')
     for (const { id } of GRUPOS) if (e.gastos[id].trim()) q.set(id, e.gastos[id].trim())
-    if (e.modo !== 'divisa') for (const { id } of GRUPOS) if (e.gastosAlla[id].trim()) q.set(`alla-${id}`, e.gastosAlla[id].trim())
+    if (e.modo !== 'divisa') for (const { id } of GRUPOS) if (e.gastosAlla[id].trim() && !e.iguales.includes(id)) q.set(`alla-${id}`, e.gastosAlla[id].trim())
     if (e.modo !== 'divisa' && e.iguales.length) q.set('iguales', e.iguales.join('.'))
     // El nombre puede ser personal: solo viajan el importe y la moneda.
     for (const f of e.fijos) if (f.monto.trim()) q.append('fijo', `${f.moneda}.${f.monto.trim()}`)

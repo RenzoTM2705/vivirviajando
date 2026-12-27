@@ -34,6 +34,7 @@
   background: var(--color-papel);
   border: 1px solid #7d8a84;
   border-radius: 10px;
+  &:is([aria-invalid='true'], :has([aria-invalid='true'])) { border: 2px solid var(--color-error); }
   &:is(:focus-visible, :focus-within) { outline: 3px solid var(--color-verde); outline-offset: 1px; }
 }
 @utility boton {

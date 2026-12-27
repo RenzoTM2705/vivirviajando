@@ -296,7 +296,7 @@ test('con movimiento reducido nada se anima', async ({ page }) => {
   await page.getByText('Solo sé mi sueldo bruto').click()
   const activas = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration !== 150).length)
   expect(activas).toBe(0)
-  await expect(page.getByLabel('Comida', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Comida hoy')).toBeVisible()
 })
 
 test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) => {
@@ -321,7 +321,7 @@ test('el sueldo escrito aparece tal cual en el resultado', async ({ page }) => {
 test('gastos fijos: se marcan, se añaden y se quitan', async ({ page }) => {
   const total = page.getByRole('row', { name: /^Gastos/ })
   const barras = (nombre: string) => page.locator('dl > div').filter({ hasText: nombre }).locator('.num')
-  await page.getByLabel('Internet, ocio y otros', { exact: true }).fill('81')
+  await page.getByLabel('Internet, ocio y otros hoy').fill('81')
   await expect(barras('Internet')).not.toHaveText([/81$/, /81$/])
   await page.getByLabel('Internet, ocio y otros: fijo').check()
   await expect(barras('Internet')).toHaveText([/81$/, /81$/])
@@ -371,8 +371,24 @@ test('gastos de allá: se escriben en su moneda y se bloquean si son fijos', asy
   await alla.fill('310')
   await expect(comida.last()).toHaveText(/€\s310$/)
   await alla.fill('x')
-  await expect(alla).toHaveAccessibleDescription(/solo números/)
+  await expect(alla).toHaveAccessibleDescription(/^Allá: .*solo números/)
   await page.getByLabel('Comida: fijo').check()
   await expect(alla).toBeDisabled()
   await expect(h1(page)).toContainText('Necesitas')
+})
+
+test('en los campos de gastos caben las cifras largas', async ({ page }) => {
+  await page.getByLabel('Te irías a').selectOption({ label: 'Colombia' })
+  await page.getByLabel('Comida allá').fill('1,500,000')
+  for (const width of [320, 375, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const cortados = await page.locator('input.control').evaluateAll((es) => es.filter((x) => {
+      const e = x as HTMLInputElement
+      const c = document.createElement('canvas').getContext('2d')!
+      const s = getComputedStyle(e)
+      c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+      return c.measureText(e.value || e.placeholder).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)
+    }).map((e) => e.id))
+    expect(cortados, `${width} px`).toEqual([])
+  }
 })

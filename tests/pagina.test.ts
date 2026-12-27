@@ -178,6 +178,10 @@ describe('compartir', () => {
       expect(calcular(abrir(e, true).leido, d, HOY)).toEqual(calcular(e, d, HOY))
     }
   })
+  it('lo escrito para allá no viaja si el gasto es fijo', () => {
+    const e = { ...PROPIO, gastosAlla: { ...PROPIO.gastosAlla, salud: '777' } }
+    expect(abrir(e, true).hash).not.toContain('777')
+  })
   it('el nombre de un gasto fijo no viaja en el enlace', () => {
     expect(decodeURIComponent(abrir(PROPIO, true).hash)).not.toMatch(/secreto/)
     expect(leerEnlace('#desde=otro&fijo=BTC.5&fijo=USD.&iguales=x.salud', {}, d)).toMatchObject({ fijos: [], iguales: ['salud'] })
