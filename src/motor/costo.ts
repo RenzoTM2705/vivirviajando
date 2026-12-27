@@ -1,4 +1,5 @@
-import { RUBROS, type Alquiler, type Cambio, type Pais, type Rubro } from '../datos/esquema.ts'
+import type { Alquiler, Cambio, Pais } from '../datos/esquema.ts'
+import { RUBROS, type Rubro } from '../datos/rubros.ts'
 import { alquilerVigente, confianza } from '../datos/proteccion.ts'
 import type { Gastos, Perfil } from './canasta.ts'
 import { conMargen, exacto, exigirPositivo, porFactor, sumar, tasaEntre, type Importe } from './importe.ts'

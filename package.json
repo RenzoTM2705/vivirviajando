@@ -7,11 +7,15 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "datos:actualizar": "node scripts/actualizar-datos.ts",
     "datos:verificar": "node scripts/verificar-datos.ts",
-    "ejemplos": "node scripts/ejemplos.ts"
+    "ejemplos": "node scripts/ejemplos.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "^16.5.3",

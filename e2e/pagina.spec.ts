@@ -1,0 +1,150 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const h1 = (p: Page) => p.getByRole('heading', { level: 1 })
+const elegir = (p: Page, modo: string) => p.getByText(modo, { exact: true }).click()
+
+test.beforeEach(async ({ page }) => {
+  const fallos: string[] = []
+  page.on('pageerror', (e) => fallos.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error') fallos.push(m.text()) })
+  await page.goto('/')
+  await expect(h1(page)).toContainText('Barcelona')
+  ;(page as unknown as { fallos: string[] }).fallos = fallos
+})
+test.afterEach(({ page }) => {
+  expect((page as unknown as { fallos: string[] }).fallos).toEqual([])
+})
+
+test('explorar: da un sueldo y permite cambiar de ciudad en la lista', async ({ page }) => {
+  await expect(h1(page)).toHaveText(/Necesitas S\/\s[\d,]+ al mes en Barcelona/)
+  await page.getByRole('button', { name: /^Miami/ }).click()
+  await expect(h1(page)).toContainText('en Miami')
+  await expect(page.getByLabel('Te irías a')).toHaveValue('miami')
+})
+
+test('oferta: veredicto, moneda y sueldo insuficiente', async ({ page }) => {
+  await elegir(page, 'Tengo una oferta')
+  await expect(page.getByText('Escribe la oferta para saber')).toBeVisible()
+  await page.getByLabel('Oferta neta al mes').fill('4000')
+  await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
+  await page.getByText('€', { exact: true }).first().click()
+  await expect(h1(page)).toHaveText('Vivirías mejor en Barcelona')
+  await page.getByLabel('Oferta neta al mes').fill('900')
+  await expect(h1(page)).toHaveText('Ese sueldo no cubre tus gastos en Barcelona')
+  await expect(page.getByText(/^Necesitarías .* para pagar el mes$/)).toBeVisible()
+  await page.getByLabel('Te irías a').selectOption('toronto')
+  await expect(page.getByLabel('Oferta neta al mes')).toHaveValue('')
+})
+
+test('país sin alquiler: lo pide y después compara', async ({ page }) => {
+  await page.getByLabel('Te irías a').selectOption({ label: 'México' })
+  await expect(h1(page)).toHaveText('Escribe el alquiler en México')
+  await page.getByLabel('Alquiler al mes en México').fill('9000')
+  await expect(h1(page)).toContainText('al mes en México')
+})
+
+test('cobro en dólares: límite del cambio y escenarios', async ({ page }) => {
+  await elegir(page, 'Cobro en dólares o euros')
+  await expect(h1(page)).toContainText('Te quedarían')
+  await expect(page.getByRole('row', { name: /^Baja/ })).toHaveCount(2)
+  await page.getByLabel('Pago el alquiler en dólares').check()
+  await page.getByLabel('Neto al mes').fill('300')
+  await expect(h1(page)).toHaveText('Ese sueldo no cubre tus gastos')
+})
+
+test('errores: se señalan en el campo y se recupera', async ({ page }) => {
+  const neto = page.getByLabel('Sueldo neto al mes')
+  await neto.fill('mil')
+  await expect(neto).toHaveAttribute('aria-invalid', 'true')
+  await expect(neto).toHaveAccessibleDescription(/solo números/)
+  await neto.fill('')
+  await expect(h1(page)).toHaveText('Escribe tu sueldo')
+  await neto.fill('4500')
+  await expect(h1(page)).toContainText('Necesitas')
+})
+
+test('gastos propios y bruto a neto', async ({ page }) => {
+  const antes = await h1(page).textContent()
+  await page.getByLabel('Alquiler en Barcelona').fill('700')
+  await expect(h1(page)).not.toHaveText(antes!)
+  await page.getByText('Solo sé mi sueldo bruto').click()
+  const anio = new Date().getFullYear()
+  if (anio === 2026) {
+    await page.getByLabel('Sueldo bruto al mes').fill('4500')
+    await page.getByRole('button', { name: /^Usar/ }).click()
+    await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('4,564')
+  } else await expect(page.getByText(`las reglas de ${anio}`)).toBeVisible()
+})
+
+test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'teclado físico')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'US$' })).toBeChecked()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'Tengo una oferta' })).toBeChecked()
+  const vistos: string[] = []
+  for (let i = 0; i < 26; i++) {
+    await page.keyboard.press('Tab')
+    const f = await page.evaluate(() => {
+      const a = document.activeElement as HTMLElement
+      const marco = a.closest('.control') ?? a
+      const s = getComputedStyle(marco)
+      return { id: a.id || a.textContent!.slice(0, 20), foco: a === document.body || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2) }
+    })
+    expect(f.foco, `foco visible en ${f.id}`).toBe(true)
+    vistos.push(f.id)
+  }
+  for (const id of ['origen', 'perfil', 'neto', 'destino', 'oferta', 'pagas', 'rentaAqui', 'comida']) expect(vistos).toContain(id)
+})
+
+test('no desborda, ni con importes enormes ni nombres largos', async ({ page }) => {
+  const ancho = page.viewportSize()!.width
+  const sinDesborde = async (caso: string) => {
+    const w = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(w, caso).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
+  for (const width of ancho < 500 ? [320, ancho] : [768, ancho]) {
+    await page.setViewportSize({ width, height: 800 })
+    await elegir(page, 'Quiero explorar')
+    await sinDesborde('explorar')
+    await elegir(page, 'Tengo una oferta')
+    await page.getByLabel('Te irías a').selectOption({ label: 'San Vicente y las Granadinas' })
+    await page.getByLabel('Alquiler al mes en').fill('90000000')
+    await page.getByLabel('Oferta neta al mes').fill('900000000')
+    await sinDesborde('importes enormes')
+    await page.getByLabel('Oferta neta al mes').fill('5')
+    await sinDesborde('casi nada')
+    await elegir(page, 'Cobro en dólares o euros')
+    await sinDesborde('divisa')
+    await page.getByLabel('Te irías a').count()
+    await elegir(page, 'Tengo una oferta')
+    await page.getByLabel('Te irías a').selectOption('barcelona')
+  }
+})
+
+test('controles táctiles de al menos 44 px', async ({ page }) => {
+  const chicos = await page.$$eval('select, .control, button, label:has(input[type=radio])', (es) =>
+    es.map((e) => [e.textContent!.slice(0, 20), e.getBoundingClientRect().height] as const).filter(([, h]) => h > 0 && h < 44))
+  expect(chicos).toEqual([])
+})
+
+test('el sueldo no sale del navegador', async ({ page }) => {
+  const pedidos: string[] = []
+  page.on('request', (r) => pedidos.push(r.url() + (r.postData() ?? '')))
+  await page.getByLabel('Sueldo neto al mes').fill('7654')
+  await expect(h1(page)).toContainText('Necesitas')
+  await page.waitForTimeout(300)
+  expect(pedidos).toEqual([])
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ''])
+})
+
+test('404 con vuelta al inicio', async ({ page }) => {
+  // La respuesta 404 se registra como error en la consola: aquí es lo esperado.
+  const r = await page.goto('/no-existe')
+  expect(r!.status()).toBe(404)
+  await page.getByRole('link', { name: 'Comparar mi sueldo' }).click()
+  await expect(h1(page)).toContainText('Barcelona')
+  ;(page as unknown as { fallos: string[] }).fallos.length = 0
+})

@@ -22,3 +22,7 @@ Revisado el 2026-12-26. El texto que debe mostrar la página está en `src/datos
 - **Numbeo:** prohíbe extraer datos automáticamente.
 - **Census Bureau (EE. UU.):** daría alquiler por dormitorios, pero su API ya exige clave. Es el mejor reemplazo de Zillow si se acepta registrar una clave gratuita.
 - **HUD (EE. UU.):** su web no respondió con contenido a las consultas automáticas.
+
+## Letras
+
+Sofia Sans y Sofia Sans Extra Condensed, de Google Fonts, con SIL Open Font License 1.1 (permite alojarlas y usarlas en la web). Archivos en `src/app/letras/`.

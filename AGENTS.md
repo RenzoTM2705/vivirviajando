@@ -75,11 +75,14 @@ Gestor de paquetes: **pnpm** (`pnpm add`, `pnpm dlx` en lugar de `npx`). No gene
 | Instalar | `pnpm install` |
 | Typecheck | `pnpm typecheck` |
 | Tests | `pnpm test` |
+| Desarrollo | `pnpm dev` |
+| Build | `pnpm build` |
+| Pruebas en navegador (después de la build) | `pnpm test:e2e` |
 | Leer las fuentes | `pnpm datos:actualizar` |
 | Comprobar los datos | `pnpm datos:verificar` |
 | Ver casos resueltos | `pnpm ejemplos` |
 
-Todavía no hay desarrollo, build ni lint: llegan con la página.
+Todavía no hay lint: añadirlo requiere aprobar la dependencia (oxlint).
 
 - Servidor de desarrollo: usa la configuración de preview del entorno (p. ej. `.claude/launch.json` en la carpeta raíz de proyectos) con un **puerto propio y `--strictPort`**; no reutilices el puerto de otro proyecto.
 - No ejecutes migraciones ni seeds contra producción sin aprobación.

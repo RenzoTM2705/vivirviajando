@@ -1,13 +1,10 @@
 import { z } from 'zod'
+import { RUBROS } from './rubros.ts'
+
+export { RUBROS, type Rubro } from './rubros.ts'
 
 const fecha = z.iso.date()
 const moneda = z.string().regex(/^[A-Z]{3}$/)
-
-export const RUBROS = [
-  'alimentos', 'alcoholTabaco', 'ropa', 'muebles', 'salud', 'transporte',
-  'comunicaciones', 'ocio', 'educacion', 'restaurantes', 'otros',
-] as const
-export type Rubro = (typeof RUBROS)[number]
 
 const porRubro = z.record(z.enum(RUBROS), z.number().positive())
 

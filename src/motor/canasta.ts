@@ -1,4 +1,5 @@
-import { RUBROS, type Canasta, type Rubro } from '../datos/esquema.ts'
+import type { Canasta } from '../datos/esquema.ts'
+import { RUBROS, type Rubro } from '../datos/rubros.ts'
 
 export type Perfil = 'sola' | 'pareja'
 export type Gastos = Record<Rubro, number>

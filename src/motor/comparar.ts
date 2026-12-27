@@ -1,4 +1,5 @@
-import { RUBROS, type Cambio, type Rubro } from '../datos/esquema.ts'
+import type { Cambio } from '../datos/esquema.ts'
+import { RUBROS, type Rubro } from '../datos/rubros.ts'
 import { costoEn, type Costo } from './costo.ts'
 import { exigirPositivo, type Importe } from './importe.ts'
 
