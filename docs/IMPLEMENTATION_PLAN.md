@@ -10,4 +10,4 @@ El detalle está en [PLANIFICACION.md](PLANIFICACION.md), sección 10. Cada fase
 | 3. Página principal | Terminada (2026-12-26) |
 | 4. Compartir y buscadores | Terminada (2026-12-26) |
 | Rediseño a «Clara» | Terminado (2026-12-26) |
-| 5. Publicación | Aprobada (2026-12-27) |
+| 5. Publicación | Terminada (2026-12-27): https://vivirviajando.vercel.app |
