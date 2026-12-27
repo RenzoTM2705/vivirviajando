@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "datos:actualizar": "node scripts/actualizar-datos.ts",
-    "datos:verificar": "node scripts/verificar-datos.ts"
+    "datos:verificar": "node scripts/verificar-datos.ts",
+    "ejemplos": "node scripts/ejemplos.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

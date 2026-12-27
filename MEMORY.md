@@ -12,9 +12,9 @@
 ## Por decidir
 - Zillow e INEI: confirmar sus condiciones antes de publicar (`docs/LICENCIAS.md`).
 - Probar la tarea mensual en GitHub: no se sabe si el BCRP responde a sus servidores.
-- Escala para pasar del gasto por persona del INEI a una persona sola o una pareja (Fase 1).
+- Reglas de sueldo de 2027: la calculadora peruana se desactiva el 1 de enero hasta añadirlas en `src/motor/sueldo-peru.ts` (UIT, tope asegurable, prima 1,12 %).
 - Si la tarea mensual puede hacer commits directos en `main`, que por norma solo recibe cierres aprobados (Fase 5).
 - Añadir oxlint, no incluido en las dependencias aprobadas.
 
 ## Estado
-- Fase 0 con código terminado; faltan los permisos de Zillow e INEI. No publicado.
+- Fases 0 y 1 con código terminado; faltan los permisos de Zillow e INEI. No publicado.

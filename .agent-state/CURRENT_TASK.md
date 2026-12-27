@@ -1,4 +1,4 @@
 # CURRENT_TASK.md
 
-- Fase 0 (datos) terminada en `feat/datos-automaticos`. Próxima acción: aprobación de Renzo para la Fase 1, motor de cálculo.
+- Fase 1 (motor) terminada. Próxima acción: aprobación de Renzo para la Fase 2.
 - Actualizado: 2026-12-26.
