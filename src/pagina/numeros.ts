@@ -22,7 +22,7 @@ export const dinero = (n: number, moneda: string) =>
   `${Math.round(n) < 0 ? '−' : ''}${simbolo(moneda)}\u00a0${miles.format(Math.abs(n))}`
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
-export const mesYAnio = (fecha: string) => `${MESES[Number(fecha.slice(5, 7)) - 1]} de ${fecha.slice(0, 4)}`
+const mesYAnio = (fecha: string) => `${MESES[Number(fecha.slice(5, 7)) - 1]} de ${fecha.slice(0, 4)}`
 export const fechaLarga = (fecha: string) => `${Number(fecha.slice(8, 10))} de ${mesYAnio(fecha)}`
 
 /** Fecha de hoy en Perú, AAAA-MM-DD. */

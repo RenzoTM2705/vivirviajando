@@ -21,9 +21,9 @@ export function Precios({ destino, nombre, datos }: { destino: string; nombre: s
   const { moneda } = datos.paises.find((p) => `pais/${p.codigo}` === destino)!
   const base = leerNumero(RENTA_AQUI_EJEMPLO)!
   const tasa = datos.cambio.tasas[moneda]?.valor
-  // Alquileres redondos, desde lo que cuesta el de ejemplo en Perú hasta cuatro veces más.
+  // Alquileres de ejemplo, desde lo que cuesta el de ejemplo en Perú hasta cuatro veces más.
   const ejemplos = tasa
-    ? [1, 2, 3, 4].map((f) => Number((base * tasa * f).toPrecision(1)))
+    ? [1, 2, 3, 4].map((f) => Number((base * tasa * f).toPrecision(2)))
     : []
   const filas = [...new Set(ejemplos)].flatMap((renta) => {
     const v = calcular({ ...cambiar(INICIAL, { destino }), rentaAlla: String(renta) }, datos)

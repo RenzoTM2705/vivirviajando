@@ -192,6 +192,12 @@ describe('compartir', () => {
     const e = { ...PROPIO, modo: 'divisa' as const, comision: '' }
     expect(abrir(e, true).leido.comision).toBe('')
   })
+  it.each(MODOS)('un alquiler borrado no vuelve al de ejemplo (%s)', (modo) => {
+    const e = { ...PROPIO, modo, destino: 'pais/ESP', rentaAqui: '', rentaAlla: '' }
+    const { leido } = abrir(e, true)
+    expect(leido.rentaAqui).toBe('')
+    if (modo !== 'divisa') expect(leido.rentaAlla).toBe('')
+  })
   it.each(MODOS)('sin importes, no aparece ninguno en el enlace (%s)', (modo) => {
     const { ruta, hash, leido } = abrir({ ...PROPIO, modo }, false)
     for (const n of ['7,654', '7%2C654', '3210', '14', '1987', '876', '2345', '3.5', '543', '765', '654', '21.5', 'fijo', 'iguales']) expect(ruta + hash).not.toContain(n)

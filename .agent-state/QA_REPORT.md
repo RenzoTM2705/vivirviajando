@@ -28,3 +28,5 @@ Fase 5, revisión independiente (2026-12-26): **APROBADO CON OBSERVACIONES**, 2 
 **Sin probar:** las tareas en GitHub, el despliegue en Vercel y la renovación diaria del cambio.
 
 Logotipo, 43 distritos y transiciones, revisión independiente (2026-12-26): **APROBADO CON OBSERVACIONES**, 1 MEDIO (secciones en blanco al imprimir) y 4 BAJOS, todos corregidos sin segunda revisión.
+
+Origen Perú sin distritos, revisión independiente (2026-12-27): **APROBADO CON OBSERVACIONES**, 3 BAJOS, todos corregidos sin segunda revisión.
