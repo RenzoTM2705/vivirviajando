@@ -54,7 +54,8 @@ export function Compartir({ e, v, datos, destino, lados, moneda, sueldo, fuentes
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
       setAviso('Imagen guardada en tus descargas.')
-    } catch {
+    } catch (x) {
+      console.error(x)
       setAviso('No se pudo crear la imagen. Prueba a compartir el enlace.')
     }
   }

@@ -2,6 +2,14 @@ import { REGLAS } from '../src/motor/sueldo-peru.ts'
 import { fechaEnLima } from '../src/pagina/numeros.ts'
 import { expect, test, type Page } from '@playwright/test'
 
+/** Guarda la imagen. Si la página avisa de un fallo, se ve al momento y no por agotarse el tiempo. */
+async function guardarImagen(p: Page) {
+  const baja = p.waitForEvent('download')
+  baja.catch(() => {})
+  await p.getByRole('button', { name: 'Guardar imagen' }).click()
+  await expect(p.getByText(/^(Imagen guardada|No se pudo crear)/)).toHaveText('Imagen guardada en tus descargas.')
+  return baja
+}
 const h1 = (p: Page) => p.getByRole('heading', { level: 1 })
 const elegir = (p: Page, modo: string) => p.getByText(modo, { exact: true }).click()
 
@@ -200,11 +208,8 @@ test('la imagen guardada lleva los datos del resultado, sin marcar nada', async 
   await page.goto('/')
   const guardar = async (nombre: string) => {
     await page.evaluate(() => { Object.assign(window, { dicho: [] }) })
-    const baja = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Guardar imagen' }).click()
-    const archivo = await baja
+    const archivo = await guardarImagen(page)
     await archivo.saveAs(test.info().outputPath(`${nombre}.png`))
-    await expect(page.getByText('Imagen guardada')).toBeVisible()
     const dicho = await page.evaluate(() => (window as unknown as { dicho: string[] }).dicho)
     // Todo importe de la tabla y de los gastos que se ve en la página está en la imagen.
     const cifras = await page.locator('main table').first().locator('td').evaluateAll((cs) => cs.map((c) => c.firstChild!.textContent!))
@@ -226,6 +231,12 @@ test('la imagen guardada lleva los datos del resultado, sin marcar nada', async 
   const c = await guardar('divisa')
   expect(c.archivo).toBe('vivirviajando-cobro-en-dolares.png')
   expect(c.dicho).toMatch(/US\$\s1,500/)
+})
+
+test('la imagen se guarda aunque falte la letra de reserva, como en Android y Linux', async ({ page }) => {
+  await page.addStyleTag({ content: '@font-face { font-family: ausente; src: local("no existe") }' })
+  await page.evaluate(() => { document.body.style.fontFamily = `${getComputedStyle(document.body).fontFamily}, ausente` })
+  await guardarImagen(page)
 })
 
 test('páginas para buscadores: título, dirección canónica, portada y contenido', async ({ page, request }) => {
@@ -285,9 +296,7 @@ test('enviar sin importes no revela la conclusión', async ({ page }) => {
   const d = await page.evaluate(() => (window as unknown as { enviado: ShareData }).enviado)
   expect(d.title).toBe('¿Me conviene mudarme a España?')
   expect(d.url).not.toContain('900')
-  const baja = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Guardar imagen' }).click()
-  await (await baja).saveAs(test.info().outputPath('imagen-veredicto.png'))
+  await (await guardarImagen(page)).saveAs(test.info().outputPath('imagen-veredicto.png'))
 })
 
 test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ page, request }) => {
@@ -299,9 +308,7 @@ test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ p
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
   await page.goto('/pais/espana')
   await page.getByLabel('Sueldo neto al mes').fill('6000')
-  const baja = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Guardar imagen' }).click()
-  await baja
+  await guardarImagen(page)
   await page.getByRole('link', { name: 'Cómo se calcula' }).last().click()
   await expect(h1(page)).toHaveText('Cómo se calcula')
   expect(errores).toEqual([])
