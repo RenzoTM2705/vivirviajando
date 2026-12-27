@@ -314,3 +314,8 @@ test('no cita el alquiler estimado si se escribe el propio', async ({ page }) =>
   await page.getByLabel('Tu alquiler de hoy').fill('1500')
   await expect(bcrp).toHaveCount(0)
 })
+
+test('el sueldo escrito aparece tal cual en el resultado', async ({ page }) => {
+  await page.getByLabel('Sueldo neto al mes').fill('675')
+  await expect(page.getByText(/Sueldo de hoy: S\/\s675\./)).toBeVisible()
+})

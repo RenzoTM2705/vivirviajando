@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
 import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
-import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, textoNeto, type Datos, type Estado } from '../src/pagina/modelo.ts'
 import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
 import { DISTRITOS_SIN_ALQUILER } from '../src/pagina/lima.ts'
 import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
@@ -238,5 +238,16 @@ describe('distritos de Lima sin dato de alquiler', () => {
       const e = { ...INICIAL, origen: id }
       expect(leerEnlace(enlaceDe(e, d, false).split('#')[1]!, {}, d)?.origen).toBe(id)
     }
+  })
+})
+
+describe('importes escritos por la persona', () => {
+  it('su sueldo y su oferta se muestran sin redondear; las conversiones, redondeadas', () => {
+    expect(textoNeto(comparacion({ neto: '675' }).aqui, 'PEN')).toBe('S/\u00a0675')
+    const v = comparacion({ neto: '4,567', modo: 'oferta', oferta: '2,133', moneda: 'EUR' })
+    expect(textoNeto(v.aqui, 'PEN')).toBe('S/\u00a04,567')
+    expect(textoNeto(v.aqui, 'EUR')).toBe(aprox(v.aqui.neto, 'EUR'))
+    expect(textoNeto(v.alla, 'EUR')).toBe('€\u00a02,133')
+    expect(textoNeto(comparacion({ modo: 'oferta', oferta: '2,133', pagas: '14', moneda: 'EUR' }).alla, 'EUR')).toBe('€\u00a02,500')
   })
 })

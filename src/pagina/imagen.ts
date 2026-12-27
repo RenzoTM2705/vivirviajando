@@ -1,5 +1,5 @@
 /** Dibuja la imagen para compartir en el propio navegador: ningún importe sale de él. */
-import type { Lado } from './modelo.ts'
+import { textoNeto, type Lado } from './modelo.ts'
 import { aprox } from './numeros.ts'
 
 export type Imagen = {
@@ -76,7 +76,7 @@ export async function dibujar(i: Imagen): Promise<Blob> {
       c.fillStyle = color('tinta')
       parrafo(aprox(Math.abs(l.queda.valor), i.moneda), x, 546, ancho, 54, 700, 1)
       c.fillStyle = color('tenue')
-      parrafo(`${n === 1 && i.necesario ? 'Sueldo necesario' : 'Sueldo'} ${aprox(l.neto, i.moneda)}, gastos ${aprox(l.total, i.moneda)}`, x, 618, ancho, 24, 400, 2)
+      parrafo(`${n === 1 && i.necesario ? 'Sueldo necesario' : 'Sueldo'} ${textoNeto(l, i.moneda)}, gastos ${aprox(l.total, i.moneda)}`, x, 618, ancho, 24, 400, 2)
     })
     const maximo = Math.max(1, ...i.lados.flatMap((l) => [l.neto, l.total]))
     i.lados.forEach((l, n) => {
@@ -93,7 +93,7 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   c.fillStyle = color('tenue')
   if (conCifras) {
     fuente(22)
-    c.fillText(`Estimación con cifras redondeadas. Barra oscura: gastos.${i.lados.some((l) => l.queda.valor > 0) ? ' Barra clara: lo que queda.' : ''}`, M, 900)
+    c.fillText(`Estimación; lo calculado va redondeado. Barra oscura: gastos.${i.lados.some((l) => l.queda.valor > 0) ? ' Barra clara: lo que queda.' : ''}`, M, 900)
     parrafo(i.fuentes.join('. '), M, 912, ANCHO, 18, 400, 6)
   } else if (i.fuentes.length) parrafo(`Estimación. ${i.fuentes.join('. ')}`, M, 868, ANCHO, 20, 400, 7)
   return new Promise((si, no) => lienzo.toBlob((b) => (b ? si(b) : no(new Error('No se pudo crear la imagen'))), 'image/png'))

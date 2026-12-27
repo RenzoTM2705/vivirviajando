@@ -7,7 +7,7 @@ import {
   MARGEN_ALQUILER, METROS, porFactor, promedioMensual, tasaEntre, type Costo, type Gastos, type Importe, type Perfil, type Veredicto,
 } from '../motor/index.ts'
 import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
-import { leerNumero } from './numeros.ts'
+import { aprox, dinero, leerNumero } from './numeros.ts'
 
 export type Datos = { alquileres: Alquiler[]; paises: Pais[]; canasta: Canasta; cambio: Cambio }
 
@@ -83,11 +83,17 @@ export type Lado = {
   neto: number
   /** El mismo sueldo en la moneda del lugar. */
   netoLocal: { valor: number; moneda: string }
+  /** `netoLocal` es justo lo que escribió la persona: se muestra sin redondear. */
+  netoEscrito: boolean
   tramos: Tramo[]
   total: number
   queda: Importe
   alquiler: { valor: number; margen: number | null }
 }
+
+/** Sueldo de un lado en la moneda pedida: exacto si es lo escrito, redondeado si es un cálculo o una conversión. */
+export const textoNeto = ({ neto, netoLocal, netoEscrito }: Lado, moneda: string): string =>
+  (netoEscrito && netoLocal.moneda === moneda ? dinero : aprox)(netoLocal.moneda === moneda ? netoLocal.valor : neto, moneda)
 
 type Lugar = { id: string; nombre: string; pais: Pais; alquiler: Alquiler | null }
 
@@ -130,7 +136,7 @@ export function gastosEstimados(d: Datos, perfil: Perfil): Record<IdGrupo, numbe
   return Object.fromEntries(GRUPOS.map(({ id, rubros }) => [id, rubros.reduce((s, r) => s + g[r], 0)])) as Record<IdGrupo, number>
 }
 
-function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos): Lado {
+function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos, netoEscrito = false): Lado {
   const f = tasaEntre(costo.moneda, moneda, d.cambio.tasas)
   const c = costoEn(moneda, costo, d.cambio.tasas)
   const tramos: Tramo[] = [
@@ -138,7 +144,7 @@ function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen
     ...GRUPOS.map((g) => ({ id: g.id, nombre: g.nombre, valor: g.rubros.reduce((s, r) => s + c.rubros[r].valor, 0) })),
   ]
   return {
-    nombre, neto: neto * f, netoLocal: { valor: neto, moneda: costo.moneda }, tramos, total: c.total.valor,
+    nombre, neto: neto * f, netoLocal: { valor: neto, moneda: costo.moneda }, netoEscrito, tramos, total: c.total.valor,
     queda: porFactor(queda, f), alquiler: { valor: c.alquiler.valor, margen },
   }
 }
@@ -227,8 +233,8 @@ export function calcular(e: Estado, d: Datos, hoy: string): Vista {
 
   return {
     tipo: 'comparacion', errores, veredicto: concluir(r.veredicto, sueldoAlla, r), hoyFalta: r.quedaOrigen.valor < 0,
-    aqui: lado(origen.nombre, neto, r.quedaOrigen, cAqui, aqui.margen, e.moneda, d),
-    alla: lado(destino.nombre, sueldoAlla, quedaAlla, cAlla, alla.margen, e.moneda, d),
+    aqui: lado(origen.nombre, neto, r.quedaOrigen, cAqui, aqui.margen, e.moneda, d, true),
+    alla: lado(destino.nombre, sueldoAlla, quedaAlla, cAlla, alla.margen, e.moneda, d, oferta !== null && e.pagas === '12'),
     igual: porFactor(r.sueldoParaVivirIgual, f),
     igualLocal: { valor: r.sueldoParaVivirIgual.valor, moneda: destino.pais.moneda },
     mayorCambio: {
