@@ -1,6 +1,6 @@
 # ¿Me conviene mudarme? Planificación de datos y producto
 
-> Nombre provisional: **me-mudo**. Fecha: 2026-12-26. Estado: propuesta pendiente de aprobación; no hay código.
+> Nombre provisional: **me-mudo**. Fecha: 2026-12-26. Estado: Fase 0 aprobada.
 
 ## 1. Qué responde la página
 
@@ -62,7 +62,7 @@ La regla es: **una ciudad solo es «completa» si su alquiler se obtiene automá
 
 | Nivel | Qué ofrece | Cobertura comprobada |
 |---|---|---|
-| Ciudad completa | Alquiler automático + precios por rubro | Lima (por distrito), Barcelona, Miami, Nueva York y Los Ángeles |
+| Ciudad completa | Alquiler automático + precios por rubro | Lima (12 distritos), Barcelona, Miami, Nueva York, Los Ángeles, Toronto, Vancouver y Montreal |
 | País estimado | Precios por rubro; la persona escribe su alquiler | 153 economías con todos los datos necesarios |
 | Sin datos suficientes | Se avisa y no se calcula | Argentina, Venezuela, Cuba, Haití, Puerto Rico y otros |
 
@@ -70,8 +70,8 @@ La regla es: **una ciudad solo es «completa» si su alquiler se obtiene automá
 
 | Etapa | Alcance |
 |---|---|
-| 1. Base | Origen Perú, 5 ciudades completas y los países estimados de América |
-| 2. América | Más áreas de Estados Unidos (Zillow) y Canadá (Statistics Canada) |
+| 1. Base | Origen Perú, 8 ciudades completas y los países estimados de América |
+| 2. América | Más áreas de Estados Unidos y Canadá |
 | 3. Europa | Países estimados de Europa; ciudades solo donde haya fuente automática |
 | 4. Mundo | Resto de las 153 economías, cualquier origen e inglés |
 
@@ -84,14 +84,14 @@ Las etapas 3 y 4 usan los mismos datos por país que la 1. El trabajo está en r
 | Dato | Fuente | Último dato visto | Estado |
 |---|---|---|---|
 | Tipo de cambio | Frankfurter | Diario | **Probado** |
-| Alquiler en Lima, 12 distritos | API del BCRP: precio por m² ÷ PER ÷ 12 | 3.er trimestre de 2026 | **Probado** en 6 distritos |
+| Alquiler en Lima, 12 distritos | API del BCRP: precio por m² ÷ PER ÷ 12 | 3.er trimestre de 2026 | **Probado** en los 12 |
 | Alquiler en Barcelona | API de datos abiertos de la Generalitat (fianzas) | Abril a junio de 2026: € 1.140,89 | **Probado** |
 | Alquiler en Estados Unidos | CSV de Zillow (ZORI), 719 filas de áreas | Noviembre de 2026 | **Probado** |
-| Alquiler en Canadá | API de Statistics Canada (tabla 34-10-0133) | 2026 | Tabla localizada; falta leer importes |
+| Alquiler en Canadá | API de Statistics Canada (tabla 34-10-0133) | 2026 | **Probado**: un dormitorio, octubre de 2026 |
 | Precios por rubro | Banco Mundial, ICP | 2021 | **Probado**, 171 economías |
 | Ajuste de precios | Banco Mundial, `PA.NUS.PRVT.PP` | 2025 | **Probado**, 167 economías |
 
-Antes de publicar hay que leer y registrar las condiciones de cada una. Zillow declara uso público gratuito con atribución; la Generalitat remite a sus condiciones de uso.
+Las condiciones de uso están en [LICENCIAS.md](LICENCIAS.md). Quedan por confirmar los términos generales de Zillow.
 
 **Numbeo queda descartado:** prohíbe extraer datos automáticamente y exige suscripción para uso comercial.
 
@@ -176,7 +176,13 @@ sueldo_para_vivir_igual = costo_destino × (neto_Lima ÷ costo_Lima)
 
 ### Perfil de consumo
 
-Preguntas: con quién vives, tamaño de vivienda, zona (céntrica o no), transporte (público o auto) y cuánto comes fuera. Se generan gastos de partida que la persona puede corregir uno por uno. Los valores iniciales deben salir de la ENAHO del INEI; aún no se ha localizado la tabla por rubros.
+Preguntas: con quién vives, tamaño de vivienda, zona (céntrica o no), transporte (público o auto) y cuánto comes fuera. Se generan gastos de partida que la persona puede corregir uno por uno. Los valores iniciales salen de la ENAHO 2025 del INEI (`datos/canasta-lima.json`), que usa los mismos rubros que el Banco Mundial.
+
+**Gasto por persona al mes en Lima y Callao, 2025 (soles):** alimentos 240, restaurantes 114, salud 82, transporte 80, educación 57, comunicaciones 38, otros 37, ocio 32, muebles 29, ropa 21, alcohol y tabaco 1; vivienda 282 aparte. Total: 1.014.
+
+Es un promedio de todos los miembros del hogar, niños incluidos. No es el gasto de quien vive solo, que será mayor. **La Fase 1 debe decidir cómo pasar de ese promedio a una persona sola y a una pareja.** Propuesta: escala de equivalencia modificada de la OCDE.
+
+**Agua, luz y gas** van dentro de vivienda en las dos fuentes y no se pueden separar automáticamente. La persona los incluirá junto con su alquiler, o la página avisará de que faltan.
 
 ### Ejemplo completo con fuentes automáticas
 
@@ -195,7 +201,7 @@ Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escr
 - Los alquileres no miden lo mismo. Lima es un piso de 45 m²; Barcelona, la media de contratos; Zillow, el alquiler típico de toda clase de viviendas, así que puede exagerar el de una persona sola.
 - Los precios por rubro son nacionales y no distinguen Miami de Nueva York.
 - El seguro médico de Estados Unidos puede superar mucho lo que refleja el rubro de salud.
-- La canasta inicial necesita respaldo de la ENAHO del INEI. Es un dato que se fija una vez, no una revisión periódica.
+- La canasta del ejemplo es anterior al dato del INEI. Se rehará en la Fase 1.
 
 ## 7. Cómo mostrar la incertidumbre
 
@@ -209,21 +215,10 @@ Madrid, como país estimado: € 576 de otros gastos **más el alquiler que escr
 
 ## 8. Estructura de datos
 
-```ts
-type Dato = {
-  valor: number
-  moneda: string // código ISO 4217
-  minimo?: number
-  maximo?: number
-  fuente: { nombre: string; url: string; licencia: string }
-  fechaDato: string
-  fechaConsulta: string
-  confianza: 'alta' | 'media' | 'baja'
-}
-```
-
-- `datos/ciudades/*.json`, `datos/paises/*.json`, `datos/impuestos/<pais>-<año>.json`, `datos/cambio.json`.
-- Un esquema de zod valida todo al compilar: un dato sin fuente o fecha detiene la publicación.
+- `datos/alquileres.json`, `datos/paises.json`, `datos/cambio.json` y `datos/canasta-lima.json`. `datos/pendientes.json` guarda los saltos sin confirmar. Los tipos están en `src/datos/esquema.ts`.
+- Cada dato guarda su fuente, la fecha a la que corresponde y la fecha en que se leyó. La licencia y la atribución están en `src/datos/catalogo.ts`.
+- Un esquema de zod valida todo al leer y al guardar.
+- Los rangos que verá la persona se calcularán en la Fase 1.
 - Sin base de datos ni cuentas. El sueldo se calcula en el navegador y **no se envía a ningún servidor**.
 - El enlace compartido lleva ciudad y perfil, pero **no el sueldo**, salvo que la persona lo elija. En ese caso va tras `#`, que no llega al servidor.
 
@@ -231,16 +226,18 @@ type Dato = {
 
 | Dato | Frecuencia | Cómo |
 |---|---|---|
-| Tipo de cambio | Diaria | El servidor lo consulta y lo guarda en caché |
-| Alquileres | Revisión mensual | Tarea programada; solo cambia si hay dato nuevo |
+| Tipo de cambio | Diaria (desde la Fase 3) | El servidor lo consulta y lo guarda en caché; `datos/cambio.json` es el respaldo mensual |
+| Alquileres | Revisión mensual | Tarea programada; también renueva la fecha de lectura |
 | Precios y ajuste por país | Revisión mensual | La misma tarea |
 
 **Protecciones**
 1. Todo dato nuevo se valida antes de sustituir al anterior: formato, moneda, fecha y tamaño del cambio.
-2. Un salto anormal se rechaza (más del 10 % diario en el cambio o del 25 % en un alquiler) y se conserva el último valor válido.
+2. Un salto anormal se rechaza (más del 10 % en una semana o del 25 % en un plazo mayor para el cambio; más del 25 % en un alquiler o en un rubro de un país; más del 75 % en el ajuste anual) y se conserva el último valor válido.
 3. Si una fuente falla, la página sigue funcionando y muestra la fecha del dato que usa.
-4. Un alquiler con más de 18 meses deja de usarse: la ciudad baja sola a país estimado.
-5. Un fallo de la tarea genera un aviso en GitHub.
+4. Un salto en un alquiler o en el cambio se acepta si una publicación posterior, leída al menos 20 días después, lo repite. En Canadá, que publica una vez al año, eso supone esperar al año siguiente. Si es de más del doble o menos de la mitad, hay que comprobarlo a mano: si es correcto, se borra esa entrada de su archivo en `datos/` y se ejecuta `pnpm datos:actualizar`. Los saltos en países no se confirman solos.
+5. Los países solo avanzan de año cuando están todos; si no, se conserva el conjunto anterior. Si se quedan más de dos años atrás, se avisa e indica qué país falta.
+6. Un alquiler con más de 18 meses se marca como vencido; en la Fase 1 la ciudad bajará sola a país estimado.
+7. Un fallo de la tarea genera un aviso en GitHub.
 
 Una fuente puede cambiar de formato o desaparecer; entonces haría falta tocar código para recuperarla. Mientras tanto, la página muestra menos datos, no datos falsos.
 

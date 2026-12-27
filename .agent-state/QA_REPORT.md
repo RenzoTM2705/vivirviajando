@@ -1,38 +1,12 @@
 # QA_REPORT.md
 
-> Resultado de una auditoría independiente. QA no modifica código: registra hallazgos y los entrega a Developer. No dupliques aquí el estado general del proyecto (eso va en `CURRENT_TASK.md`).
+Fase 0, revisión independiente con un subagente que no edita (2026-12-26).
 
-## Funcionalidad auditada
+| Revisión | Resultado |
+|---|---|
+| Primera, `3bc1929` | RECHAZADO: 2 ALTOS, 6 MEDIOS, 3 BAJOS |
+| Segunda, `8f8bfe6` | APROBADO CON OBSERVACIONES: 2 MEDIOS, 2 BAJOS |
 
-`[pantalla, endpoint, flujo o cambio]`
+Las observaciones de la segunda se corrigieron después, con pruebas; esa última corrección no pasó por una tercera revisión.
 
-## Requisitos evaluados
-
-| ID | Requisito | Estado |
-|---|---|---|
-| `[RF-01]` | `[requisito]` | `[verificado / parcial / fallido]` |
-
-## Pruebas ejecutadas
-
-| Comando / verificación | Resultado | Notas |
-|---|---|---|
-| `[comando real]` | `[OK / fallo / no ejecutado]` | `[motivo]` |
-
-## Hallazgos
-
-| Severidad | Hallazgo | Archivo / ubicación | Estado |
-|---|---|---|---|
-| `[CRÍTICO/ALTO/MEDIO/BAJO]` | `[descripción concreta]` | `[ruta:línea]` | `[abierto/corregido/aceptado]` |
-
-## Estado de aprobación
-
-`[APROBADO / APROBADO CON OBSERVACIONES / RECHAZADO]`
-
-## Correcciones pendientes
-
-- [ ] `[corrección] — [responsable: Developer]`
-
-## Firma
-
-- Fecha: `[YYYY-MM-DD]`
-- Auditado por: `QA` — `[modelo]`
+**Abierto:** permisos de Zillow e INEI (`docs/LICENCIAS.md`) y prueba de la tarea mensual en GitHub.
