@@ -4,14 +4,14 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { actualizar, type Obtenedores } from '../src/datos/actualizar.ts'
 import { leer } from '../src/datos/almacen.ts'
-import type { Alquiler, Pais } from '../src/datos/esquema.ts'
+import type { Pais } from '../src/datos/esquema.ts'
 import { verificar } from '../src/datos/verificar.ts'
 
 const HOY = '2026-12-26'
 let carpeta: string
 const texto = (a: string) => readFile(join(carpeta, a), 'utf8')
 const caida = () => Promise.reject(new Error('HTTP 503'))
-const todoCaido: Obtenedores = { alquileres: { bcrp: caida, otra: caida }, paises: caida, cambio: caida }
+const todoCaido: Obtenedores = { paises: caida, cambio: caida }
 
 beforeEach(async () => {
   carpeta = await mkdtemp(join(tmpdir(), 'datos-'))
@@ -24,40 +24,35 @@ it('la muestra es válida', async () => {
 })
 
 it('si caen todas las fuentes, no cambia nada y avisa', async () => {
-  const archivos = ['alquileres.json', 'paises.json', 'cambio.json']
+  const archivos = ['paises.json', 'cambio.json']
   const antes = await Promise.all(archivos.map(texto))
   const avisos = await actualizar(carpeta, HOY, todoCaido)
   expect(await Promise.all(archivos.map(texto))).toEqual(antes)
-  expect(avisos).toHaveLength(4)
+  expect(avisos).toHaveLength(2)
 })
 
 it('actualiza lo válido aunque otra fuente falle o traiga un salto', async () => {
-  const previos = (await leer(carpeta, 'alquileres.json'))!
-  const de = (id: string) => previos.find((a) => a.id === id)!
+  const { tasas } = (await leer(carpeta, 'cambio.json'))!
   const avisos = await actualizar(carpeta, HOY, {
-    ...todoCaido,
-    alquileres: {
-      a: async () => [{ ...de('lima/surco'), valor: de('lima/surco').valor * 1.1 }],
-      b: async () => [{ ...de('lima/lince'), valor: de('lima/lince').valor * 2 }],
-    },
+    ...todoCaido, cambio: async () => ({ ...tasas, USD: { valor: tasas.USD!.valor * 1.05, fechaDato: HOY }, EUR: { valor: tasas.EUR!.valor * 2, fechaDato: '2026-12-28' } }),
   })
-  const nuevos = (await leer(carpeta, 'alquileres.json'))!
-  expect(nuevos.find((a) => a.id === 'lima/surco')!.valor).toBe(de('lima/surco').valor * 1.1)
-  expect(nuevos.find((a) => a.id === 'lima/lince')).toEqual(de('lima/lince'))
-  expect(avisos.some((a) => a.startsWith('lima/lince: rechazado, salto'))).toBe(true)
+  const nuevas = (await leer(carpeta, 'cambio.json'))!.tasas
+  expect(nuevas.USD!.valor).toBe(tasas.USD!.valor * 1.05)
+  expect(nuevas.EUR).toEqual(tasas.EUR)
+  expect(avisos.some((a) => a.startsWith('EUR: rechazado, salto'))).toBe(true)
 })
 
 it('un salto real entra cuando una publicación posterior lo confirma', async () => {
-  const previo = (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'lima/lince')!
-  const lectura = (valor: number, fechaDato: string): Obtenedores => ({
-    ...todoCaido, alquileres: { a: async () => [{ ...previo, valor, fechaDato }] },
-  })
-  const valor = async () => (await leer(carpeta, 'alquileres.json'))!.find((a) => a.id === 'lima/lince')!.valor
-  await actualizar(carpeta, '2026-12-26', lectura(previo.valor * 1.5, '2026-09-30'))
-  await actualizar(carpeta, '2027-01-20', lectura(previo.valor * 1.5, '2026-09-30'))
-  expect(await valor()).toBe(previo.valor)
-  await actualizar(carpeta, '2027-02-03', lectura(previo.valor * 1.51, '2026-12-31'))
-  expect(await valor()).toBe(previo.valor * 1.51)
+  const { tasas } = (await leer(carpeta, 'cambio.json'))!
+  const previo = tasas.USD!.valor
+  const lectura = (valor: number, fechaDato: string): Obtenedores => ({ ...todoCaido, cambio: async () => ({ ...tasas, USD: { valor, fechaDato } }) })
+  const valor = async () => (await leer(carpeta, 'cambio.json'))!.tasas.USD!.valor
+  await actualizar(carpeta, '2026-12-28', lectura(previo * 1.5, '2026-12-28'))
+  await actualizar(carpeta, '2027-01-20', lectura(previo * 1.5, '2026-12-28'))
+  expect(await valor()).toBe(previo)
+  expect(await leer(carpeta, 'pendientes.json')).toHaveProperty('USD')
+  await actualizar(carpeta, '2027-02-03', lectura(previo * 1.51, '2027-02-02'))
+  expect(await valor()).toBe(previo * 1.51)
   expect(await leer(carpeta, 'pendientes.json')).toEqual({})
 })
 
@@ -106,9 +101,9 @@ it('rechaza saltos en cualquier rubro o en el ajuste y conserva ese país', asyn
 })
 
 it('un archivo dañado detiene la actualización en vez de sobrescribirse', async () => {
-  await writeFile(join(carpeta, 'alquileres.json'), '{')
+  await writeFile(join(carpeta, 'paises.json'), '{')
   await expect(actualizar(carpeta, HOY, todoCaido)).rejects.toThrow()
-  expect(await texto('alquileres.json')).toBe('{')
+  expect(await texto('paises.json')).toBe('{')
 })
 
 it.each([['CAN', 'USD'], ['ESP', 'USD'], ['BLZ', 'USD'], ['CHL', 'USD']])('detecta %s con la moneda %s', async (c, m) => {
@@ -118,16 +113,10 @@ it.each([['CAN', 'USD'], ['ESP', 'USD'], ['BLZ', 'USD'], ['CHL', 'USD']])('detec
   expect((await verificar(carpeta, HOY)).errores).toEqual([`${c}: moneda inesperada (${m})`])
 })
 
-it('detecta alquileres imposibles, futuros o ausentes', async () => {
-  const a = (await leer(carpeta, 'alquileres.json'))!.find((x) => x.id === 'lima/lince')!
-  const con = async (c: Partial<Alquiler>) => {
-    await writeFile(join(carpeta, 'alquileres.json'), JSON.stringify([{ ...a, ...c }]))
-    return verificar(carpeta, HOY)
-  }
-  expect((await con({ moneda: 'PEN' })).errores[0]).toMatch(/moneda/)
-  expect((await con({ valor: 1 })).errores[0]).toMatch(/imposible/)
-  expect((await con({ fechaDato: '2030-01-01' })).errores[0]).toMatch(/futura/)
-  expect((await con({})).avisos).toContain('lima/surco: sin alquiler')
+it('detecta una canasta que no suma', async () => {
+  const c = (await leer(carpeta, 'canasta-peru.json'))!
+  await writeFile(join(carpeta, 'canasta-peru.json'), JSON.stringify({ ...c, total: c.total + 100 }))
+  expect((await verificar(carpeta, HOY)).errores[0]).toMatch(/canasta suma/)
 })
 
 it('avisa si el tipo de cambio es antiguo', async () => {

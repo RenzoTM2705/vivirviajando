@@ -2,13 +2,12 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { FUENTES } from './catalogo.ts'
-import { esquemaAlquiler, esquemaCambio, esquemaCanasta, esquemaFuente, esquemaPais, esquemaPendientes } from './esquema.ts'
+import { esquemaCambio, esquemaCanasta, esquemaFuente, esquemaPais, esquemaPendientes } from './esquema.ts'
 
 export const ESQUEMAS = {
-  'alquileres.json': z.array(esquemaAlquiler),
   'paises.json': z.array(esquemaPais),
   'cambio.json': esquemaCambio,
-  'canasta-lima.json': esquemaCanasta,
+  'canasta-peru.json': esquemaCanasta,
   'pendientes.json': esquemaPendientes,
 }
 type Archivo = keyof typeof ESQUEMAS

@@ -5,9 +5,8 @@ Revisado el 2026-12-26. El texto que debe mostrar la página está en `src/datos
 | Fuente | Dato | Condición | Comprobado en |
 |---|---|---|---|
 | Frankfurter | Tipo de cambio | Uso libre, incluido comercial; permite guardar los datos; citar es opcional | [frankfurter.dev](https://frankfurter.dev/) |
-| BCRP | Precio de venta y PER por distrito | Reproducción sin autorización expresa, citando la fuente | [Condiciones de uso](https://estadisticas.bcrp.gob.pe/estadisticas/series/ayuda/condiciones-de-uso) |
 | Banco Mundial | Precios por rubro y ajuste | CC BY 4.0, sin sugerir respaldo | [ICP 2021](https://datacatalog.worldbank.org/search/dataset/0066092/international-comparison-program-2021) |
-| INEI | Canasta de Lima | Se citan cifras sueltas con su fuente | [Informe 2016-2025](https://www.gob.pe/institucion/inei/informes-publicaciones/8088591-peru-evolucion-de-la-pobreza-monetaria-2016-2025) |
+| INEI | Gasto promedio nacional por rubro | Se citan cifras sueltas con su fuente | [Informe 2016-2025](https://www.gob.pe/institucion/inei/informes-publicaciones/8088591-peru-evolucion-de-la-pobreza-monetaria-2016-2025) |
 
 ## Por confirmar antes de publicar
 

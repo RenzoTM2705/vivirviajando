@@ -16,15 +16,15 @@ Personas en Perú con una oferta en el extranjero o explorando destinos; y quien
 Responder «¿me conviene mudarme?»: cuánto rinde el sueldo aquí, cuánto rendiría allá y qué sueldo neto haría falta para vivir igual.
 
 ## Positioning
-Parte de Perú y del sol, con alquileres por distrito de Lima, y muestra rangos, fuentes y fechas en lugar de una cifra que parece exacta.
+Parte de Perú y del sol, y muestra rangos, fuentes y fechas en lugar de una cifra que parece exacta.
 
 ## Operating Context
 Consulta ocasional, sobre todo desde el teléfono, antes de responder a una oferta o de compartir el resultado con alguien.
 
 ## Capabilities and Constraints
-- Se elige distrito, con quién se vive, sueldo neto y destino. Moneda visible: S/, US$ o €.
+- Se elige con quién se vive, sueldo neto y destino. Moneda visible: S/, US$ o €.
 - Resultado: costo mensual, lo que queda, sueldo para vivir igual con su rango y veredicto (mejor, parecido, peor, no cubre tus gastos).
-- Origen: distritos de Lima. Destino: 28 países, sin ciudades. El alquiler de allá lo escribe la persona; los demás gastos se estiman y se pueden corregir, los de hoy y los de allá.
+- Origen: Perú. Destino: 28 países. Sin ciudades ni distritos. Los dos alquileres los escribe la persona; los demás gastos se estiman y se pueden corregir, los de hoy y los de allá.
 - Todo gratuito, sin base de datos ni cuentas. El sueldo no sale del navegador.
 
 ## Brand Commitments

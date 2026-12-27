@@ -1,4 +1,3 @@
-import { DISTRITOS_LIMA } from '../src/datos/catalogo.ts'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
@@ -6,15 +5,14 @@ import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
 import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
 import { calcular, cambiar, estimadosAlla, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
 import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
-import { DISTRITOS_SIN_ALQUILER } from '../src/pagina/lima.ts'
 import { dinero, leerNumero } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
 const d: Datos = {
-  alquileres: json('alquileres.json'), paises: json('paises.json'), canasta: json('canasta-lima.json'), cambio: json('cambio.json'),
+  paises: json('paises.json'), canasta: json('canasta-peru.json'), cambio: json('cambio.json'),
 }
 const HOY = '2026-12-26'
-const con = (c: Partial<Estado>) => calcular({ ...INICIAL, ...c }, d, HOY)
+const con = (c: Partial<Estado>) => calcular({ ...INICIAL, ...c }, d)
 function comparacion(c: Partial<Estado>) {
   const v = con(c)
   if (v.tipo !== 'comparacion') throw new Error(`Se esperaba una comparación: ${JSON.stringify(v)}`)
@@ -44,7 +42,6 @@ describe('comparación', () => {
   it('los gastos y lo que queda suman el sueldo', () => {
     for (const l of [comparacion({}).aqui, comparacion({ modo: 'oferta', oferta: '2500', destino: 'pais/USA' }).alla]) {
       expect(l.total + l.queda.valor).toBeCloseTo(l.neto)
-      expect(l.queda.min).toBeLessThan(l.queda.max)
     }
   })
   it('el veredicto no depende de la moneda en que se muestra', () => {
@@ -54,6 +51,11 @@ describe('comparación', () => {
       expect(new Set(v.map((x) => (x.alla.total / x.alla.neto).toFixed(6))).size).toBe(1)
     }
   })
+  it('solo lo estimado para allá lleva margen', () => {
+    const { aqui, alla } = comparacion({ modo: 'oferta', oferta: '2500', destino: 'pais/USA' })
+    expect(aqui.queda.min).toBe(aqui.queda.max)
+    expect(alla.queda.min).toBeLessThan(alla.queda.max)
+  })
   it('las pagas extra se reparten en el año', () => {
     expect(comparacion({ modo: 'oferta', oferta: '1200', pagas: '14' }).alla.netoLocal.valor).toBe(1400)
   })
@@ -61,22 +63,23 @@ describe('comparación', () => {
     expect(comparacion({ neto: '1070' }).hoyFalta).toBe(true)
     expect(comparacion({}).hoyFalta).toBe(false)
   })
-  it('el alquiler escrito sustituye al estimado y no lleva margen; cero es válido', () => {
+  it('usa los alquileres escritos; cero es válido y sin escribir los pide', () => {
     const v = comparacion({ rentaAqui: '1000', rentaAlla: '0' })
-    expect(v.aqui.alquiler).toEqual({ valor: 1000, margen: null })
-    expect(v.alla.alquiler).toEqual({ valor: 0, margen: null })
-    expect(comparacion({}).aqui.alquiler.margen).toBe(0.25)
+    expect([v.aqui, v.alla].map((l) => l.tramos.find((t) => t.id === 'alquiler')!.valor)).toEqual([1000, 0])
+    for (const modo of ['explorar', 'oferta', 'divisa'] as const) expect(con({ modo, rentaAqui: '' })).toMatchObject({ tipo: 'incompleto', falta: 'rentaAqui' })
+  })
+  it('se parte de Perú, con el gasto promedio nacional', () => {
+    const v = comparacion({})
+    expect(v.aqui.nombre).toBe('Perú')
+    // Una persona: 1,616 veces el promedio. Transporte 62 → 100; salud 67 → 108.
+    expect(gastosEstimados(d, 'sola')).toMatchObject({ transporte: 100, salud: 108, educacion: 0 })
   })
   it('un país pide el alquiler; con él, compara', () => {
     expect(con({ destino: 'pais/MEX', rentaAlla: '' })).toMatchObject({ tipo: 'incompleto', falta: 'rentaAlla' })
     expect(comparacion({ destino: 'pais/MEX', rentaAlla: '9000' }).alla.netoLocal.moneda).toBe('MXN')
-    expect(con({ origen: 'otro' })).toMatchObject({ tipo: 'incompleto', falta: 'rentaAqui' })
   })
   it('todos los países de los datos se pueden comparar', () => {
     for (const p of d.paises) expect(con({ destino: `pais/${p.codigo}`, rentaAlla: '500' }).tipo).toBe('comparacion')
-  })
-  it('un distrito con el alquiler vencido pide el alquiler', () => {
-    expect(calcular(INICIAL, d, '2030-01-01')).toMatchObject({ tipo: 'incompleto' })
   })
   it('los gastos corregidos sustituyen a los estimados', () => {
     const v = comparacion({ gastos: { ...INICIAL.gastos, comida: '900', educacion: '300' } })
@@ -89,8 +92,8 @@ describe('comparación', () => {
     const v = (c: Partial<Estado>) => comparacion({ modo: 'oferta', ...c }).veredicto
     const { igualLocal } = comparacion({})
     expect(v({ oferta: igualLocal.valor.toFixed(2) })).toBe('parecido')
-    expect(v({ oferta: (igualLocal.valor * 0.9).toFixed(2) })).toBe('quiza-peor')
-    expect(v({ oferta: (igualLocal.valor * 1.1).toFixed(2) })).toBe('quiza-mejor')
+    expect(v({ oferta: (igualLocal.valor * 0.945).toFixed(2) })).toBe('quiza-peor')
+    expect(v({ oferta: (igualLocal.valor * 1.055).toFixed(2) })).toBe('quiza-mejor')
     expect(v({ oferta: '4000' })).toBe('mejor')
     expect(v({ oferta: '900' })).toBe('no-cubre')
   })
@@ -117,7 +120,6 @@ describe('comparación', () => {
   it('cambiar de destino borra la oferta y el alquiler anteriores', () => {
     const e = cambiar({ ...INICIAL, oferta: '2500', rentaAlla: '900', gastosAlla: { ...INICIAL.gastosAlla, comida: '300' }, pagas: '14', rentaAqui: '800' }, { destino: 'pais/USA' })
     expect(e).toMatchObject({ destino: 'pais/USA', oferta: '', rentaAlla: '', gastosAlla: INICIAL.gastosAlla, pagas: '12', rentaAqui: '800' })
-    expect(cambiar({ ...INICIAL, rentaAqui: '800' }, { origen: 'otro' }).rentaAqui).toBe('')
   })
 })
 
@@ -127,7 +129,7 @@ describe('cobro en divisa', () => {
     if (v.tipo !== 'divisa') throw new Error('modo')
     expect(v.aqui.neto).toBeCloseTo(1500 * 0.98 * v.cambio)
     expect(v.escenarios).toHaveLength(5)
-    expect(v.minimo.min).toBeLessThan(v.minimo.max)
+    expect(v.minimo * 1500 * 0.98).toBeCloseTo(v.aqui.total)
   })
   it('la comisión nunca aumenta lo recibido', () => {
     const recibe = (comision: string) => {
@@ -161,21 +163,21 @@ describe('cambio del día', () => {
 
 describe('compartir', () => {
   const PROPIO: Estado = {
-    ...INICIAL, origen: 'lima/surco', perfil: 'pareja', moneda: 'EUR', neto: '7,654', oferta: '3210', pagas: '14', rentaAqui: '1987', rentaAlla: '876',
+    ...INICIAL, perfil: 'pareja', moneda: 'EUR', neto: '7,654', oferta: '3210', pagas: '14', rentaAqui: '1987', rentaAlla: '876',
     netoDivisa: '2345', comision: '3.5', monedaCobro: 'EUR', alquilerEnDivisa: true, gastos: { ...INICIAL.gastos, comida: '543', educacion: '0' },
     gastosAlla: { ...INICIAL.gastosAlla, transporte: '765' }, iguales: ['salud', 'resto'], fijos: [{ nombre: 'Préstamo secreto', monto: '654', moneda: 'PEN' }, { nombre: '', monto: '21.5', moneda: 'EUR' }],
   }
   const abrir = (e: Estado, con: boolean) => {
     const [ruta, hash] = enlaceDe(e, d, con).split('#')
     const inicial = e.modo === 'divisa' ? { modo: 'divisa' as const } : { destino: e.destino }
-    return { ruta, hash: hash!, leido: leerEnlace(`#${hash}`, inicial, d)! }
+    return { ruta, hash: hash!, leido: leerEnlace(`#${hash}`, inicial)! }
   }
   const MODOS = ['explorar', 'oferta', 'divisa'] as const
 
   it.each(MODOS)('con importes, el enlace reproduce la misma cuenta (%s)', (modo) => {
     for (const destino of modo === 'divisa' ? ['pais/ESP'] : ['pais/USA', 'pais/MEX']) {
       const e = { ...PROPIO, modo, destino }
-      expect(calcular(abrir(e, true).leido, d, HOY)).toEqual(calcular(e, d, HOY))
+      expect(calcular(abrir(e, true).leido, d)).toEqual(calcular(e, d))
     }
   })
   it('lo escrito para allá no viaja si el gasto es fijo', () => {
@@ -184,7 +186,7 @@ describe('compartir', () => {
   })
   it('el nombre de un gasto fijo no viaja en el enlace', () => {
     expect(decodeURIComponent(abrir(PROPIO, true).hash)).not.toMatch(/secreto/)
-    expect(leerEnlace('#desde=otro&fijo=BTC.5&fijo=USD.&iguales=x.salud', {}, d)).toMatchObject({ fijos: [], iguales: ['salud'] })
+    expect(leerEnlace('#hogar=sola&fijo=BTC.5&fijo=USD.&iguales=x.salud', {})).toMatchObject({ fijos: [], iguales: ['salud'] })
   })
   it('una comisión borrada no vuelve al valor de ejemplo', () => {
     const e = { ...PROPIO, modo: 'divisa' as const, comision: '' }
@@ -193,17 +195,17 @@ describe('compartir', () => {
   it.each(MODOS)('sin importes, no aparece ninguno en el enlace (%s)', (modo) => {
     const { ruta, hash, leido } = abrir({ ...PROPIO, modo }, false)
     for (const n of ['7,654', '7%2C654', '3210', '14', '1987', '876', '2345', '3.5', '543', '765', '654', '21.5', 'fijo', 'iguales']) expect(ruta + hash).not.toContain(n)
-    expect(leido).toMatchObject({ origen: 'lima/surco', perfil: 'pareja', modo, neto: INICIAL.neto })
+    expect(leido).toMatchObject({ perfil: 'pareja', modo, neto: INICIAL.neto })
   })
   it('los importes van tras #, que no llega al servidor', () => {
     expect(abrir({ ...PROPIO, modo: 'oferta' }, true).ruta).toBe('/pais/espana')
   })
   it('ignora lo que no reconoce', () => {
-    expect(leerEnlace('', {}, d)).toBeNull()
-    expect(leerEnlace('#desde=marte&neto=5', {}, d)).toBeNull()
-    const e = leerEnlace(`#desde=otro&hogar=tribu&ver=BTC&pagas=99&neto=${'9'.repeat(50)}&comida=<b>`, {}, d)!
-    expect(e).toMatchObject({ origen: 'otro', perfil: 'sola', moneda: 'PEN', pagas: '12', neto: INICIAL.neto })
-    expect(calcular({ ...e, origen: 'lima/surco' }, d, HOY).errores.comida).toBeTruthy()
+    expect(leerEnlace('', {})).toBeNull()
+    expect(leerEnlace('#neto=5', {})).toBeNull()
+    const e = leerEnlace(`#hogar=tribu&ver=BTC&pagas=99&neto=${'9'.repeat(50)}&comida=<b>`, {})!
+    expect(e).toMatchObject({ perfil: 'sola', moneda: 'PEN', pagas: '12', neto: INICIAL.neto })
+    expect(calcular(e, d).errores.comida).toBeTruthy()
   })
   it('las rutas son únicas y legibles', () => {
     const rutas = d.paises.map((p) => rutaDe(`pais/${p.codigo}`, d))
@@ -215,29 +217,13 @@ describe('compartir', () => {
     for (const modo of MODOS) {
       for (const oferta of ['', '900', '2050', '9000']) {
         const e = { ...INICIAL, modo, oferta }
-        expect(titularSinImportes(calcular(e, d, HOY), e, 'España')).not.toMatch(/\d/)
+        expect(titularSinImportes(calcular(e, d), e, 'España')).not.toMatch(/\d/)
       }
     }
     expect(titularDe(con({}), INICIAL, 'España')).toMatch(/\d/)
   })
   it('los grupos no chocan con los demás nombres del enlace', () => {
-    for (const { id } of GRUPOS) expect(['desde', 'hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas', 'iguales', 'fijo']).not.toContain(id)
-  })
-})
-
-describe('distritos de Lima sin dato de alquiler', () => {
-  it('con los del BCRP suman los 43 de la provincia, sin repetirse', () => {
-    const todos = [...DISTRITOS_LIMA.map(([, id]) => `lima/${id}`), ...DISTRITOS_SIN_ALQUILER.map((x) => x.id)]
-    expect(todos).toHaveLength(43)
-    expect(new Set(todos).size).toBe(43)
-  })
-  it('piden el alquiler y con él calculan con su nombre', () => {
-    for (const { id, nombre } of DISTRITOS_SIN_ALQUILER) {
-      expect(con({ origen: id })).toMatchObject({ tipo: 'incompleto', falta: 'rentaAqui' })
-      expect(con({ origen: id, rentaAqui: '900' })).toMatchObject({ tipo: 'comparacion', aqui: { nombre } })
-      const e = { ...INICIAL, origen: id }
-      expect(leerEnlace(enlaceDe(e, d, false).split('#')[1]!, {}, d)?.origen).toBe(id)
-    }
+    for (const { id } of GRUPOS) expect(['hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas', 'iguales', 'fijo']).not.toContain(id)
   })
 })
 
@@ -285,7 +271,7 @@ describe('gastos que no cambian al mudarse', () => {
   it('si todo se paga en la moneda del sueldo, el cambio no importa', () => {
     const gastos = { comida: '0', transporte: '0', salud: '0', casa: '0', resto: '0', educacion: '0' }
     const v = con({ modo: 'divisa', rentaAqui: '0', gastos, fijos: [{ nombre: '', monto: '1500', moneda: 'USD' }] })
-    expect(v).toMatchObject({ tipo: 'divisa', minimo: { valor: 0 } })
+    expect(v).toMatchObject({ tipo: 'divisa', minimo: 0 })
   })
   it('señala un importe mal escrito y no cuenta uno vacío', () => {
     expect(con({ fijos: [{ nombre: '', monto: 'x', moneda: 'PEN' }] }).errores.fijo0).toBeTruthy()

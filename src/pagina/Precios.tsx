@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import { alquilerEstimado, calcular, cambiar, GRUPOS, INICIAL, NETO_EJEMPLO, type Datos } from './modelo.ts'
+import { calcular, cambiar, GRUPOS, INICIAL, NETO_EJEMPLO, RENTA_AQUI_EJEMPLO, type Datos } from './modelo.ts'
 import { dinero, leerNumero } from './numeros.ts'
 
 /** Diferencia de precio de cada grupo frente a Perú, en porcentaje. */
-export function diferencias(destino: string, d: Datos, hoy: string) {
-  const v = calcular({ ...cambiar(INICIAL, { destino }), rentaAqui: '0', rentaAlla: '0' }, d, hoy)
+export function diferencias(destino: string, d: Datos) {
+  const v = calcular({ ...cambiar(INICIAL, { destino }), rentaAqui: '0', rentaAlla: '0' }, d)
   if (v.tipo !== 'comparacion') return []
   return GRUPOS.flatMap((g) => {
     const de = (l: typeof v.aqui) => l.tramos.find((t) => t.id === g.id)!.valor
@@ -16,17 +16,17 @@ const FILA = 'border-t border-linea'
 const CELDA = 'num py-2.5 pl-3 text-right'
 
 /** Contenido propio de cada destino, generado en el servidor. */
-export function Precios({ destino, nombre, datos, hoy }: { destino: string; nombre: string; datos: Datos; hoy: string }) {
-  const lista = diferencias(destino, datos, hoy)
+export function Precios({ destino, nombre, datos }: { destino: string; nombre: string; datos: Datos }) {
+  const lista = diferencias(destino, datos)
   const { moneda } = datos.paises.find((p) => `pais/${p.codigo}` === destino)!
-  const base = alquilerEstimado(INICIAL.origen, 'sola', datos, hoy)
+  const base = leerNumero(RENTA_AQUI_EJEMPLO)!
   const tasa = datos.cambio.tasas[moneda]?.valor
-  // Alquileres de ejemplo redondos, en torno a lo que cuesta un departamento en Jesús María.
-  const ejemplos = base && tasa
-    ? [0.5, 1, 1.5, 2].map((f) => Number((base * tasa * f).toPrecision(1)))
+  // Alquileres redondos, desde lo que cuesta el de ejemplo en Perú hasta cuatro veces más.
+  const ejemplos = tasa
+    ? [1, 2, 3, 4].map((f) => Number((base * tasa * f).toPrecision(1)))
     : []
   const filas = [...new Set(ejemplos)].flatMap((renta) => {
-    const v = calcular({ ...cambiar(INICIAL, { destino }), rentaAlla: String(renta) }, datos, hoy)
+    const v = calcular({ ...cambiar(INICIAL, { destino }), rentaAlla: String(renta) }, datos)
     return v.tipo === 'comparacion' ? [{ renta, igual: v.igualLocal.valor, soles: v.igual.valor }] : []
   })
   return (
@@ -60,7 +60,7 @@ export function Precios({ destino, nombre, datos, hoy }: { destino: string; nomb
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-tenue">Neto al mes para que una persona viva como en Jesús María ganando {dinero(leerNumero(NETO_EJEMPLO)!, 'PEN')}. Los alquileres son ejemplos, no promedios de {nombre}.</p>
+          <p className="mt-3 text-tenue">Neto al mes para que una persona viva como en Perú con {dinero(leerNumero(NETO_EJEMPLO)!, 'PEN')} netos y {dinero(base, 'PEN')} de alquiler. Los alquileres son ejemplos, no promedios de {nombre}.</p>
         </div>
       )}
     </section>

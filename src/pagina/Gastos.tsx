@@ -25,7 +25,6 @@ export function Gastos({ lados, moneda }: { lados: Lado[]; moneda: string }) {
             <dt className={`font-semibold ${lados.length > 1 ? 'sm:row-span-2' : ''}`}>
               {f.nombre}
               {f.fijo && f.id !== 'fijos' && lados.length > 1 && <span className="ml-2 text-[15px] font-normal text-tenue">fijo</span>}
-              {f.id === 'alquiler' && lados.some((l) => l.alquiler.margen !== null) && <span className="block text-[15px] font-normal text-tenue">{lados.every((l) => l.alquiler.margen !== null) ? 'estimado' : `estimado en ${lados.find((l) => l.alquiler.margen !== null)!.nombre}`}</span>}
             </dt>
             {f.valores.map((v, i) => (
               <dd key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:col-start-2">

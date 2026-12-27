@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { RUBROS, type Alquiler, type Cambio, type Canasta, type Pais, type Rubro } from '../src/datos/esquema.ts'
+import { RUBROS, type Cambio, type Canasta, type Pais, type Rubro } from '../src/datos/esquema.ts'
 import {
-  adultosEquivalentes, calcularCosto, cobroEnDivisa, comparar, costoEn, estimarAlquiler, exacto,
-  gastosDePartida, gastosQueMasCambian, METROS, promedioMensual, sueldoNetoPeru, tasaEntre, type Gastos,
+  adultosEquivalentes, calcularCosto, cobroEnDivisa, comparar, costoEn, exacto,
+  gastosDePartida, gastosQueMasCambian, promedioMensual, sueldoNetoPeru, tasaEntre, type Gastos,
 } from '../src/motor/index.ts'
 
 const HOY = '2026-12-26'
 const muestra = <T>(a: string): T => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8')) as T
-const canasta = muestra<Canasta>('canasta-lima.json')
+const canasta = muestra<Canasta>('canasta-peru.json')
 
 // Números redondos para que cada resultado se pueda comprobar a mano.
 const todos = (n: number) => Object.fromEntries(RUBROS.map((r) => [r, n])) as Record<Rubro, number>
@@ -19,7 +19,7 @@ const PERU = pais('PER', 'PEN', 2, 1)
 const ESPANA = pais('ESP', 'EUR', 0.5, 1.2)
 const tasas: Cambio['tasas'] = { EUR: { valor: 0.25, fechaDato: HOY }, USD: { valor: 0.3, fechaDato: HOY } }
 const gastos: Gastos = { ...todos(0), alimentos: 800, transporte: 200 }
-const lima = calcularCosto(gastos, exacto(1000), PERU, PERU) // 1000 + 1000 = 2000 soles
+const aqui = calcularCosto(gastos, exacto(1000), PERU, PERU) // 1000 + 1000 = 2000 soles
 const bcn = calcularCosto(gastos, exacto(700), ESPANA, PERU) // 1000 × 0,5 × 1,2 ÷ 2 = 300; + 700 = 1000 €
 
 describe('monedas', () => {
@@ -39,16 +39,16 @@ describe('gastos de partida', () => {
   })
   it('una persona sola gasta más que el promedio y una pareja, 1,5 veces lo de una', () => {
     const sola = gastosDePartida(canasta, 'sola')
-    // 3,2 ÷ (1 + 0,5 × 1,6 + 0,3 × 0,6) = 3,2 ÷ 1,98 = 1,616; 240 × 1,616 = 388
-    expect(sola.alimentos).toBe(388)
+    // 3,2 ÷ (1 + 0,5 × 1,6 + 0,3 × 0,6) = 3,2 ÷ 1,98 = 1,616; 228 × 1,616 = 368
+    expect(sola.alimentos).toBe(368)
     expect(sola.educacion).toBe(0)
-    expect(gastosDePartida(canasta, 'pareja').alimentos).toBe(582)
+    expect(gastosDePartida(canasta, 'pareja').alimentos).toBe(553)
   })
 })
 
 describe('costo', () => {
   it('coincide con el cálculo a mano', () => {
-    expect(lima.total.valor).toBe(2000)
+    expect(aqui.total.valor).toBe(2000)
     expect(bcn.total.valor).toBeCloseTo(1000)
     expect(bcn.total.min).toBeCloseTo(970)
     expect(bcn.total.max).toBeCloseTo(1030)
@@ -58,24 +58,11 @@ describe('costo', () => {
     expect(() => calcularCosto({ ...gastos, ocio: -1 }, exacto(1), ESPANA, PERU)).toThrow(/ocio/)
     expect(() => calcularCosto({ ...gastos, ocio: NaN }, exacto(1), ESPANA, PERU)).toThrow(/ocio/)
   })
-  it('estima el alquiler por m² o completo, y no usa uno vencido', () => {
-    const a: Alquiler = {
-      id: 'lima/lince', ciudad: 'Lima', zona: 'Lince', pais: 'PER', moneda: 'USD', unidad: 'm2', valor: 12,
-      mide: 'x', confianzaBase: 'baja', fuente: 'bcrp', fechaDato: '2026-09-30', fechaConsulta: HOY,
-    }
-    const r = estimarAlquiler(a, PERU, 45, tasas, HOY)! // 12 × 45 = 540 $ ÷ 0,3 = 1800 soles, ±25 %
-    expect(r.valor).toBeCloseTo(1800)
-    expect(r.min).toBeCloseTo(1350)
-    const b: Alquiler = { ...a, id: 'barcelona', pais: 'ESP', moneda: 'EUR', unidad: 'vivienda', valor: 1100, confianzaBase: 'alta' }
-    expect(estimarAlquiler(b, ESPANA, 45, tasas, HOY)!.max).toBeCloseTo(1210)
-    expect(estimarAlquiler({ ...b, fechaDato: '2025-01-01' }, ESPANA, 45, tasas, HOY)).toBeNull()
-    expect(() => estimarAlquiler(b, PERU, 45, tasas, HOY)).toThrow()
-  })
 })
 
 describe('comparación', () => {
   it('coincide con el cálculo a mano', () => {
-    const r = comparar({ netoOrigen: 3000, netoDestino: 1700, origen: lima, destino: bcn })
+    const r = comparar({ netoOrigen: 3000, netoDestino: 1700, origen: aqui, destino: bcn })
     expect(r.quedaOrigen.valor).toBe(1000)
     expect(r.quedaDestino!.valor).toBeCloseTo(700)
     // Sobran 1000 soles, que en España equivalen a 300 €: 1000 + 300. Máximo: 1030 + 330.
@@ -85,26 +72,26 @@ describe('comparación', () => {
     expect(r.veredicto).toBe('mejor')
   })
   it('dentro del margen, el veredicto es «parecido»', () => {
-    const v = (n: number) => comparar({ netoOrigen: 3000, netoDestino: n, origen: lima, destino: bcn }).veredicto
+    const v = (n: number) => comparar({ netoOrigen: 3000, netoDestino: n, origen: aqui, destino: bcn }).veredicto
     expect([v(1230), v(1250), v(1350), v(1370)]).toEqual(['peor', 'parecido', 'parecido', 'mejor'])
   })
-  it('Lima con Lima pide el mismo sueldo', () => {
-    expect(comparar({ netoOrigen: 3000, origen: lima, destino: lima }).sueldoParaVivirIgual.valor).toBe(3000)
+  it('Perú con Perú pide el mismo sueldo', () => {
+    expect(comparar({ netoOrigen: 3000, origen: aqui, destino: aqui }).sueldoParaVivirIgual.valor).toBe(3000)
   })
   it('si hoy falta dinero, pide al menos cubrir el destino', () => {
-    const r = comparar({ netoOrigen: 1070, netoDestino: 990, origen: lima, destino: bcn })
+    const r = comparar({ netoOrigen: 1070, netoDestino: 990, origen: aqui, destino: bcn })
     expect(r.quedaOrigen.valor).toBe(-930)
     expect(r.sueldoParaVivirIgual).toEqual(bcn.total)
     expect(r.veredicto).toBe('no-cubre')
   })
   it('no llama «parecido» a un sueldo que no cubre los gastos', () => {
     const caro = calcularCosto(gastos, { valor: 700, min: 400, max: 1000 }, ESPANA, PERU)
-    const v = (n: number) => comparar({ netoOrigen: 2100, netoDestino: n, origen: lima, destino: caro }).veredicto
+    const v = (n: number) => comparar({ netoOrigen: 2100, netoDestino: n, origen: aqui, destino: caro }).veredicto
     expect([v(990), v(1010)]).toEqual(['no-cubre', 'parecido'])
   })
   it('más alquiler en destino solo suma esa diferencia, también a quien ahorra mucho', () => {
     const caro = calcularCosto(gastos, exacto(1700), ESPANA, PERU)
-    const pide = (destino: typeof bcn) => comparar({ netoOrigen: 20_000, origen: lima, destino }).sueldoParaVivirIgual.valor
+    const pide = (destino: typeof bcn) => comparar({ netoOrigen: 20_000, origen: aqui, destino }).sueldoParaVivirIgual.valor
     expect(pide(caro) - pide(bcn)).toBeCloseTo(1000)
   })
   it('funciona sin gastos escritos', () => {
@@ -117,20 +104,20 @@ describe('comparación', () => {
   it.each(['PEN', 'USD', 'EUR'])('mostrar todo en %s no cambia el veredicto', (m) => {
     const r = comparar({
       netoOrigen: 3000 * tasaEntre('PEN', m, tasas), netoDestino: 1700 * tasaEntre('EUR', m, tasas),
-      origen: costoEn(m, lima, tasas), destino: costoEn(m, bcn, tasas),
+      origen: costoEn(m, aqui, tasas), destino: costoEn(m, bcn, tasas),
     })
     expect(r.veredicto).toBe('mejor')
     expect(r.sueldoParaVivirIgual.valor * tasaEntre(m, 'EUR', tasas)).toBeCloseTo(1300)
   })
   it('ordena los gastos que más cambian', () => {
     // Alquiler: 700 € = 2800 − 1000 = 1800. Alimentos: 240 € = 960 − 800 = 160.
-    const [a, b] = gastosQueMasCambian(lima, bcn, tasas)
+    const [a, b] = gastosQueMasCambian(aqui, bcn, tasas)
     expect(a).toEqual({ concepto: 'alquiler', diferencia: 1800 })
     expect(b!.concepto).toBe('alimentos')
     expect(b!.diferencia).toBeCloseTo(160)
   })
   it('rechaza sueldos no válidos', () => {
-    for (const n of [0, -1, NaN, Infinity]) expect(() => comparar({ netoOrigen: n, origen: lima, destino: bcn })).toThrow()
+    for (const n of [0, -1, NaN, Infinity]) expect(() => comparar({ netoOrigen: n, origen: aqui, destino: bcn })).toThrow()
   })
   it('reparte las pagas en doce meses', () => expect(promedioMensual(1200, 14)).toBe(1400))
 })
@@ -146,17 +133,17 @@ describe('cobro en otra moneda', () => {
     expect(r.cambioMinimo.max).toBeCloseTo(2200 / 750)
   })
   it('descuenta la comisión también del cambio mínimo', () => {
-    const r = cobroEnDivisa(750, 'EUR', lima, tasas, { comision: 0.02 })
+    const r = cobroEnDivisa(750, 'EUR', aqui, tasas, { comision: 0.02 })
     expect(r.escenarios[2]!.queda.valor).toBeCloseTo(940)
     expect(r.cambioMinimo.valor).toBeCloseTo(2000 / 735)
-    expect(() => cobroEnDivisa(750, 'EUR', lima, tasas, { comision: 1 })).toThrow()
+    expect(() => cobroEnDivisa(750, 'EUR', aqui, tasas, { comision: 1 })).toThrow()
   })
   it('con el alquiler en la misma moneda, solo el resto depende del cambio', () => {
     // 1000 soles = 250 €: quedan 500 € para 1000 soles de gastos.
-    const r = cobroEnDivisa(750, 'EUR', lima, tasas, { alquilerEnLaMisma: true })
+    const r = cobroEnDivisa(750, 'EUR', aqui, tasas, { alquilerEnLaMisma: true })
     expect(r.cambioMinimo.valor).toBeCloseTo(2)
     expect(r.escenarios.map((e) => Math.round(e.queda.valor))).toEqual([800, 900, 1000, 1100, 1200])
-    expect(cobroEnDivisa(200, 'EUR', lima, tasas, { alquilerEnLaMisma: true }).cambioMinimo.valor).toBe(Infinity)
+    expect(cobroEnDivisa(200, 'EUR', aqui, tasas, { alquilerEnLaMisma: true }).cambioMinimo.valor).toBe(Infinity)
   })
 })
 
@@ -183,19 +170,12 @@ describe('datos desiguales', () => {
   })
   it('ordena por tamaño aunque la diferencia sea negativa', () => {
     const barato = calcularCosto(gastos, exacto(0), ESPANA, PERU)
-    expect(gastosQueMasCambian(lima, barato, tasas)[0]).toEqual({ concepto: 'alquiler', diferencia: -1000 })
+    expect(gastosQueMasCambian(aqui, barato, tasas)[0]).toEqual({ concepto: 'alquiler', diferencia: -1000 })
   })
-  it('rechaza alquileres, superficies y años no válidos', () => {
+  it('rechaza alquileres y años no válidos', () => {
     const malos = [NaN, -500, Infinity].map(exacto).concat({ valor: 5, min: 6, max: 7 })
     for (const m of malos) expect(() => calcularCosto(gastos, m, ESPANA, PERU)).toThrow(/Alquiler/)
     expect(() => calcularCosto(gastos, exacto(1), { ...ESPANA, anioPpp: 2024 }, PERU)).toThrow(/años/)
-    const a: Alquiler = {
-      id: 'x', ciudad: 'x', zona: 'x', pais: 'PER', moneda: 'USD', unidad: 'm2', valor: 12,
-      mide: 'x', confianzaBase: 'media', fuente: 'bcrp', fechaDato: '2026-09-30', fechaConsulta: HOY,
-    }
-    for (const m of [NaN, 0, -45]) expect(() => estimarAlquiler(a, PERU, m, tasas, HOY)).toThrow(/superficie/)
-    expect(estimarAlquiler(a, PERU, METROS.sola, tasas, HOY)!.max).toBeCloseTo(1800 * 1.15)
-    expect(METROS.pareja).toBeGreaterThan(METROS.sola)
   })
 })
 

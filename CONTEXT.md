@@ -22,7 +22,6 @@ tests/muestra     copia fija de datos reales para las pruebas
 ## Decisiones técnicas
 | Decisión | Motivo | Fecha |
 |---|---|---|
-| Las series del BCRP se piden juntas y se identifican por su nombre | La API las devuelve en otro orden y, con muchas consultas seguidas, responde HTML | 2026-12-26 |
 | Todos los países se comparan en el último año en que están todos | Mezclar años daría una comparación falsa | 2026-12-26 |
 | «Vivir igual» = costo del destino + lo que sobra, ajustado al nivel de precios sin alquiler | La proporción simple inflaba el sueldo de quien ahorra | 2026-12-26 |
 | Las reglas del sueldo peruano van por año; sin reglas, la calculadora devuelve `null` | Evita usar una UIT vencida | 2026-12-26 |

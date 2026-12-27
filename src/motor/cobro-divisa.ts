@@ -8,7 +8,7 @@ export const VARIACIONES = [-0.1, -0.05, 0, 0.05, 0.1] as const
 type Opciones = {
   /** Parte que se pierde al cambiar (0,02 = 2 %): nadie aplica el tipo de cambio de referencia. */
   comision?: number
-  /** El alquiler se paga en la moneda del sueldo, como ocurre a menudo en Lima con el dólar. */
+  /** El alquiler se paga en la moneda del sueldo, como ocurre a menudo en Perú con el dólar. */
   alquilerEnLaMisma?: boolean
   /** Parte de los gastos fijos que se paga en la moneda del sueldo, en esa moneda. */
   fijosEnLaMisma?: number

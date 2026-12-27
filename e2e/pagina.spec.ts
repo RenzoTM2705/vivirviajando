@@ -19,7 +19,8 @@ test.afterEach(({ page }) => {
 
 test('da un sueldo de ejemplo y al cambiar de país pide el alquiler', async ({ page }) => {
   await expect(h1(page)).toHaveText(/Necesitas S\/\s[\d,]+ al mes en España/)
-  await expect(page.getByText('Ejemplo: pon el tuyo.')).toBeVisible()
+  await expect(page.getByText('Ejemplo: pon el tuyo.')).toHaveCount(2)
+  await expect(page.getByRole('columnheader', { name: 'Perú' })).toBeVisible()
   await page.getByLabel('Te irías a').selectOption({ label: 'Chile' })
   await expect(page.getByLabel('Alquiler allá')).toHaveValue('')
   await expect(page.getByRole('status').first()).toContainText('Escribe el alquiler en Chile')
@@ -102,7 +103,7 @@ test('se puede usar entera con el teclado', async ({ page, isMobile }) => {
     expect(f.foco, `foco visible en ${f.id}`).toBe(true)
     vistos.push(f.id)
   }
-  for (const id of ['origen', 'perfil', 'neto', 'destino', 'oferta', 'pagas', 'rentaAqui', 'comida', 'educacion']) expect(vistos).toContain(id)
+  for (const id of ['perfil', 'neto', 'destino', 'oferta', 'pagas', 'rentaAqui', 'comida', 'educacion']) expect(vistos).toContain(id)
 })
 
 test('no desborda, ni con importes enormes ni nombres largos', async ({ page }) => {
@@ -147,7 +148,7 @@ test('el sueldo no sale del navegador', async ({ page }) => {
 })
 
 test('cita las fuentes', async ({ page }) => {
-  for (const f of [/BCRP/, /INEI/, /Banco Mundial/, /Frankfurter/]) await expect(page.getByRole('link', { name: f }).first()).toBeVisible()
+  for (const f of [/INEI/, /Banco Mundial/, /Frankfurter/]) await expect(page.getByRole('link', { name: f }).first()).toBeVisible()
 })
 
 test('404 con vuelta al inicio', async ({ page }) => {
@@ -165,7 +166,7 @@ test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ p
   await elegir(page, 'Tengo una oferta')
   await page.getByLabel('Te irías a').selectOption('pais/USA')
   await page.getByLabel('Alquiler allá').fill('1500')
-  await page.getByLabel('Vives en').selectOption('lima/surco')
+  await page.getByLabel('Hogar').selectOption('pareja')
   await page.getByLabel('Sueldo neto al mes').fill('7654')
   await page.getByLabel('Oferta neta al mes').fill('9000')
   const titulo = await h1(page).textContent()
@@ -182,11 +183,11 @@ test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ p
   const con = await copiar()
   await page.goto(con)
   await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('7654')
-  await expect(page.getByLabel('Vives en')).toHaveValue('lima/surco')
+  await expect(page.getByLabel('Hogar')).toHaveValue('pareja')
   await expect(h1(page)).toHaveText(titulo!)
   expect(page.url()).not.toContain('7654')
   await page.goto(sin)
-  await expect(page.getByLabel('Vives en')).toHaveValue('lima/surco')
+  await expect(page.getByLabel('Hogar')).toHaveValue('pareja')
   await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('4,500')
 })
 
@@ -281,12 +282,16 @@ test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ p
   expect(errores).toEqual([])
 })
 
-test('un distrito sin dato pide el alquiler y luego calcula', async ({ page }) => {
-  await page.getByLabel('Vives en').selectOption({ label: 'San Juan de Lurigancho' })
+test('sin alquiler de hoy lo pide; no hay ciudades que elegir', async ({ page }) => {
+  await expect(page.getByLabel('Vives en')).toHaveCount(0)
+  await page.getByLabel('Alquiler hoy').fill('')
   await expect(h1(page)).toHaveText('Escribe tu alquiler de hoy')
   await page.getByLabel('Alquiler hoy').fill('900')
   await expect(h1(page)).toContainText('Necesitas')
-  await expect(page.getByRole('columnheader', { name: 'San Juan de Lurigancho' })).toBeVisible()
+  for (const r of ['/', '/pais/mexico', '/cobro-en-dolares', '/metodologia']) {
+    await page.goto(r)
+    await expect(page.locator('body')).not.toContainText(/Lima|Jesús María|distrito|BCRP/)
+  }
 })
 
 test('con movimiento reducido nada se anima', async ({ page }) => {
@@ -304,13 +309,6 @@ test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) =
   const opaco = () => page.locator('.asoma').evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === '1'))
   await page.emulateMedia({ media: 'print' })
   expect(await opaco()).toBe(true)
-})
-
-test('no cita el alquiler estimado si se escribe el propio', async ({ page }) => {
-  const bcrp = page.getByRole('link', { name: /BCRP/ })
-  await expect(bcrp).toHaveCount(1)
-  await page.getByLabel('Alquiler hoy').fill('1500')
-  await expect(bcrp).toHaveCount(0)
 })
 
 test('el sueldo escrito aparece tal cual en el resultado', async ({ page }) => {

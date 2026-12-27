@@ -42,11 +42,10 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   }
   const guardar = async () => {
     try {
-      const desde = lados[0]!.nombre
       const quien = e.perfil === 'pareja' ? 'Para una pareja' : 'Para una persona'
       const blob = await dibujar({
         titulo, moneda, fuentes: con || conclusion ? fuentes : [], web: location.host, lados: con ? lados : [], necesario: v.tipo === 'comparacion' && !conclusion,
-        subtitulo: `${quien} que vive en ${desde === 'tu ciudad' ? 'Perú' : desde}`,
+        subtitulo: `${quien} que vive en Perú`,
       })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)

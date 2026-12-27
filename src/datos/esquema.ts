@@ -15,23 +15,6 @@ export const esquemaFuente = z.object({
   atribucion: z.string().min(1),
 })
 
-export const esquemaAlquiler = z.object({
-  id: z.string().regex(/^[a-z-]+(\/[a-z-]+)?$/),
-  ciudad: z.string().min(1),
-  zona: z.string().min(1).optional(),
-  pais: z.string().regex(/^[A-Z]{3}$/),
-  moneda,
-  /** `m2`: importe mensual por metro cuadrado. `vivienda`: importe mensual completo. */
-  unidad: z.enum(['m2', 'vivienda']),
-  valor: z.number().positive(),
-  /** Qué mide exactamente la cifra; se muestra a la persona. */
-  mide: z.string().min(1),
-  confianzaBase: z.enum(['alta', 'media', 'baja']),
-  fuente: z.string().min(1),
-  fechaDato: fecha,
-  fechaConsulta: fecha,
-})
-
 export const esquemaPais = z.object({
   codigo: z.string().regex(/^[A-Z]{3}$/),
   nombre: z.string().min(1),
@@ -73,7 +56,6 @@ export const esquemaPendientes = z.record(
 )
 
 export type Pendientes = z.infer<typeof esquemaPendientes>
-export type Alquiler = z.infer<typeof esquemaAlquiler>
 export type Pais = z.infer<typeof esquemaPais>
 export type Cambio = z.infer<typeof esquemaCambio>
 export type Canasta = z.infer<typeof esquemaCanasta>

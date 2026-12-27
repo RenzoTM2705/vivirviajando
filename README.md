@@ -2,10 +2,9 @@
 
 **¿Me conviene mudarme?** Parte de tu sueldo en Perú y estima cuánto tendrías que ganar en otro país para vivir igual, o cuánto te queda si cobras en dólares o euros sin moverte.
 
-![Comparación entre Jesús María y España](docs/captura.png)
+![Comparación entre Perú y España](docs/captura.png)
 
-- Los 43 distritos de Lima: 12 con alquiler estimado y 31 donde lo pones tú.
-- 28 países de destino. El alquiler de allá lo pones tú; los demás gastos se estiman y puedes escribir los tuyos o marcarlos como fijos.
+- De Perú a 28 países, sin elegir ciudades. Los alquileres los pones tú; los demás gastos se estiman con promedios nacionales y puedes escribir los tuyos o marcarlos como fijos.
 - Muestra rangos, no solo una cifra, y explica [de dónde sale cada número](src/app/metodologia/page.tsx).
 - Las cuentas se hacen en el navegador: el sueldo no se envía ni se guarda. Para compartir hay enlace e imagen, sin importes salvo que la persona los incluya.
 - Sin base de datos, cuentas, cookies ni analítica.

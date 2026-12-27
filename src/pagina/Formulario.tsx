@@ -1,6 +1,5 @@
-import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
 import type { Datos, Errores, Estado } from './modelo.ts'
-import { NETO_EJEMPLO, RENTA_EJEMPLO } from './modelo.ts'
+import { NETO_EJEMPLO, RENTA_AQUI_EJEMPLO, RENTA_EJEMPLO } from './modelo.ts'
 import { CampoImporte, Selector } from './Campos.tsx'
 import { simbolo } from './numeros.ts'
 
@@ -10,9 +9,6 @@ type Props = {
   errores: Errores
   cambiar: (c: Partial<Estado>) => void
   destino: { nombre: string; moneda: string; pais: string }
-  /** Alquiler estimado del distrito; sin él hay que pedirlo. */
-  sugeridoAqui: string | undefined
-  vencidas: Set<string>
 }
 
 /** Solo los países cuya calculadora oficial comprobamos. */
@@ -23,9 +19,7 @@ const IMPUESTOS: Record<string, readonly [string, string]> = {
 }
 const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es')
 
-export function Formulario({ e, datos, errores, cambiar, destino, sugeridoAqui, vencidas }: Props) {
-  const distritos = datos.alquileres.filter((a) => a.pais === 'PER').map((a) => ({ id: a.id, nombre: a.zona ?? a.ciudad })).sort(porNombre)
-  const conDato = new Set(distritos.map((x) => x.id))
+export function Formulario({ e, datos, errores, cambiar, destino }: Props) {
   const paises = datos.paises.filter((p) => p.codigo !== 'PER').sort(porNombre)
   const oficial = IMPUESTOS[destino.pais]
   const divisa = e.modo === 'divisa'
@@ -33,12 +27,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, sugeridoAqui, 
   return (
     <form onSubmit={(ev) => ev.preventDefault()} aria-label="Tu situación" className="entra">
       <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4">
-        <Selector id="origen" rotulo="Vives en" valor={e.origen} alCambiar={(origen) => cambiar({ origen })} className="min-w-0">
-          <optgroup label="Lima, con alquiler estimado">{distritos.map((x) => <option key={x.id} value={x.id}>{x.nombre}{vencidas.has(x.id) ? ' (escribe el alquiler)' : ''}</option>)}</optgroup>
-          <optgroup label="Lima: tú escribes el alquiler">{DISTRITOS_SIN_ALQUILER.filter((x) => !conDato.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</optgroup>
-          <option value="otro">Otro lugar de Perú</option>
-        </Selector>
-        <Selector id="perfil" rotulo="Hogar" valor={e.perfil} alCambiar={(v) => cambiar({ perfil: v as Estado['perfil'] })} className="min-w-0">
+        <Selector id="perfil" rotulo="Hogar" valor={e.perfil} alCambiar={(v) => cambiar({ perfil: v as Estado['perfil'] })} className={campo}>
           <option value="sola">Una persona</option>
           <option value="pareja">Una pareja</option>
         </Selector>
@@ -74,8 +63,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, sugeridoAqui, 
             )}
           </>
         )}
-        <CampoImporte id="rentaAqui" rotulo="Alquiler hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} sugerencia={sugeridoAqui}
-          ayuda={!sugeridoAqui ? 'Pon 0 si no pagas.' : e.rentaAqui.trim() ? undefined : 'Estimado: pon el tuyo.'} className={divisa ? campo : 'min-w-0'} />
+        <CampoImporte id="rentaAqui" rotulo="Alquiler hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })}
+          ayuda={!e.rentaAqui.trim() ? 'Pon 0 si no pagas.' : e.rentaAqui === RENTA_AQUI_EJEMPLO ? 'Ejemplo: pon el tuyo.' : undefined} className={divisa ? campo : 'min-w-0'} />
         {!divisa && <CampoImporte id="rentaAlla" rotulo="Alquiler allá" unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })}
           ayuda={!e.rentaAlla.trim() ? 'Búscalo en un portal.' : destino.pais === 'ESP' && e.rentaAlla === RENTA_EJEMPLO ? 'Ejemplo: pon el tuyo.' : undefined} className="min-w-0" />}
       </div>

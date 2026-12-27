@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { MARGEN_ALQUILER, MARGEN_PRECIOS, METROS } from '../../motor/costo.ts'
+import { MARGEN_PRECIOS } from '../../motor/costo.ts'
 import { DESTINOS, FIJOS } from '../../pagina/cargar.ts'
 import { rutaDe } from '../../pagina/enlaces.ts'
 import { Fuente } from '../../pagina/Fuente.tsx'
-import { DISTRITOS_SIN_ALQUILER } from '../../pagina/lima.ts'
 import { CAJA, Cabecera, Pie } from '../../pagina/Marco.tsx'
-import { mesYAnio } from '../../pagina/numeros.ts'
+import { RENTA_AQUI_EJEMPLO, RENTA_EJEMPLO } from '../../pagina/modelo.ts'
+import { dinero, leerNumero } from '../../pagina/numeros.ts'
 import { metadatos } from '../../pagina/sitio.ts'
 
 export const metadata = metadatos({
@@ -17,7 +17,6 @@ export const metadata = metadatos({
 const pct = (n: number) => `${Math.round(n * 100)}\u00a0%`
 
 export default function Metodologia() {
-  const alquileres = [...new Map(FIJOS.alquileres.map((a) => [a.fuente + a.fechaDato, a])).values()]
   return (
     <>
       <Cabecera />
@@ -30,22 +29,17 @@ export default function Metodologia() {
         <p>Una oferta es «mejor» o «peor» cuando queda fuera del margen de error. Dentro de él decimos «quizá», y «muy parecido» si se diferencia hasta un 5&nbsp;% del sueldo necesario.</p>
 
         <h2>El alquiler</h2>
-        <ul>
-          <li>En 12 distritos de Lima se deduce del precio de venta por metro cuadrado que publica el BCRP, para {METROS.sola}&nbsp;m² si vives solo o sola y {METROS.pareja}&nbsp;m² en pareja.</li>
-          <li>De los otros {DISTRITOS_SIN_ALQUILER.length} distritos no hay un dato público que podamos leer: puedes elegirlos, pero el alquiler lo pones tú.</li>
-          <li>El del destino lo escribes tú: cambia mucho de una ciudad a otra. En la portada, los 900 € de España son un ejemplo.</li>
-          <li>El alquiler estimado de Lima lleva un margen del {pct(MARGEN_ALQUILER.baja)}. Con más de 18 meses deja de usarse y te lo pedimos.</li>
-        </ul>
+        <p>Los dos los escribes tú, el de hoy y el de allá: cambian mucho de una ciudad a otra. Los que aparecen al abrir la página, {dinero(leerNumero(RENTA_AQUI_EJEMPLO)!, 'PEN')} en Perú y {dinero(leerNumero(RENTA_EJEMPLO)!, 'EUR')} en España, son ejemplos.</p>
 
         <h2>Los demás gastos</h2>
         <ul>
-          <li>Partimos del gasto por persona en Lima según el INEI y lo adaptamos a quien vive solo o en pareja, que comparte menos gastos que una familia. La educación empieza en cero.</li>
+          <li>Partimos del gasto promedio por persona en Perú, según el INEI, y lo adaptamos a quien vive solo o en pareja, que comparte menos gastos que una familia. La educación empieza en cero.</li>
           <li>Para pasarlos a otro país usamos los precios por rubro del Banco Mundial, con un margen del {pct(MARGEN_PRECIOS)}. Son promedios nacionales: no distinguen una ciudad de otra.</li>
           <li>Lo que escribas en «Allá» sustituye a la estimación y no lleva margen.</li>
           <li>Si marcas un gasto como «Fijo», pagarás los mismos soles en el destino: solo cambia de moneda y no lleva margen. Los otros gastos fijos funcionan igual, en la moneda que elijas.</li>
           <li>Lo que te sobra se ajusta con los precios del destino, según el peso de cada uno de tus gastos, también los fijos.</li>
           <li>Si cobras en dólares o euros, los gastos fijos en esa moneda se pagan antes de cambiar, sin comisión.</li>
-          <li>Los márgenes, los metros cuadrados y parte de esa adaptación son supuestos nuestros, no mediciones.</li>
+          <li>El margen y parte de esa adaptación son supuestos nuestros, no mediciones.</li>
         </ul>
 
         <h2>El dólar y el euro</h2>
@@ -63,7 +57,6 @@ export default function Metodologia() {
 
         <h2>Fuentes</h2>
         <ul>
-          {alquileres.map((a) => <li key={a.id}><Fuente f={a.fuente} fecha={mesYAnio(a.fechaDato)} />.</li>)}
           <li><Fuente f="inei" />.</li>
           <li><Fuente f="bancoMundial" />.</li>
           <li><Fuente f="frankfurter" />.</li>
