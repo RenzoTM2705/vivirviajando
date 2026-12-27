@@ -1,25 +1,18 @@
 # MEMORY.md
 
-> Solo información estable del proyecto. No es un diario ni un changelog. El estado de la tarea vive en `.agent-state/`; la arquitectura, en `CONTEXT.md`.
+## Identidad y Git
+- Sin remoto. Correo de commits: noreply de GitHub, verificado el 2026-12-26. Convención: `AGENTS.md`.
 
-## Identidad y Git del proyecto
-- Repositorio: [usuario/repo o «sin remoto»] · visibilidad: [público/privado]
-- Correo de commits: noreply de GitHub, verificado con `git config user.email` el [YYYY-MM-DD].
-- Convención: la de `AGENTS.md`. [Si difiere, escribir aquí la excepción y quién la pidió.]
+## Decisiones cerradas (2026-12-26)
+- Ciudad completa solo si su alquiler se obtiene automáticamente y gratis; el resto, país estimado.
+- El dato principal es el sueldo neto; la calculadora peruana caduca al terminar cada año.
+- Sin base de datos. El sueldo no sale del navegador.
+- Toronto, Vancouver y Montreal se adelantaron a la etapa 1: fuente oficial y por un dormitorio.
 
-## Decisiones cerradas
-- [Decisión] — [motivo] — [fecha].
-
-## Restricciones vigentes
-- [Restricción de cliente, producto, datos o infraestructura].
-
-## Excepciones a la plantilla
-- [Archivo/regla de la plantilla] — [qué cambia aquí] — [motivo].
-
-## Errores resueltos relevantes
-- [Síntoma] — [causa raíz] — [prevención].
+## Por decidir
+- Escala para pasar del gasto por persona del INEI a una persona sola o una pareja (Fase 1).
+- Si la tarea mensual puede hacer commits directos en `main`, que por norma solo recibe cierres aprobados (Fase 5).
+- Añadir oxlint, no incluido en las dependencias aprobadas.
 
 ## Estado
-- Fase: [0 inspección / n en curso / publicado / mantenimiento]
-- Publicado en: [URL o «no publicado»]
-- Pendientes fuera de alcance: [lista breve]
+- Fase 0 terminada, pendiente de aprobación. No publicado.

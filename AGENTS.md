@@ -73,12 +73,12 @@ Gestor de paquetes: **pnpm** (`pnpm add`, `pnpm dlx` en lugar de `npx`). No gene
 | Acción | Comando |
 |---|---|
 | Instalar | `pnpm install` |
-| Desarrollo | `pnpm dev` |
-| Lint | `pnpm lint` |
 | Typecheck | `pnpm typecheck` |
 | Tests | `pnpm test` |
-| Build | `pnpm build` |
-[Sustituir esta tabla por los scripts reales del proyecto al inicializarlo. Si no usa Node (juego, escritorio, datos), sustituir también la línea del gestor de paquetes.]
+| Leer las fuentes | `pnpm datos:actualizar` |
+| Comprobar los datos | `pnpm datos:verificar` |
+
+Todavía no hay desarrollo, build ni lint: llegan con la página.
 
 - Servidor de desarrollo: usa la configuración de preview del entorno (p. ej. `.claude/launch.json` en la carpeta raíz de proyectos) con un **puerto propio y `--strictPort`**; no reutilices el puerto de otro proyecto.
 - No ejecutes migraciones ni seeds contra producción sin aprobación.
