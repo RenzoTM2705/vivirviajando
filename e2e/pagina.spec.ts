@@ -263,3 +263,20 @@ test('enviar sin importes no revela la conclusión', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar imagen' }).click()
   await (await baja).saveAs(test.info().outputPath('imagen-veredicto.png'))
 })
+
+test('cabeceras de seguridad, sin nada bloqueado al usar la página', async ({ page, request }) => {
+  const h = (await request.get('/')).headers()
+  expect(h['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(h['content-security-policy']).not.toContain('unsafe-eval')
+  expect(h['x-content-type-options']).toBe('nosniff')
+  const errores: string[] = []
+  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
+  await page.goto('/lima-vs-miami')
+  await page.getByLabel('Sueldo neto al mes').fill('6000')
+  const baja = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Guardar imagen' }).click()
+  await baja
+  await page.getByRole('link', { name: 'Cómo se calcula' }).last().click()
+  await expect(h1(page)).toHaveText('Cómo se calcula')
+  expect(errores).toEqual([])
+})
