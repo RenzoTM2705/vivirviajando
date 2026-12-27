@@ -279,6 +279,17 @@ describe('gastos que no cambian al mudarse', () => {
     expect(v.alla.total).toBeCloseTo(v.aqui.total)
     expect(v.alla.queda.max - v.alla.queda.min).toBeCloseTo(0)
   })
+  it('marcar fijo un gasto que allá cuesta más nunca sube el sueldo necesario', () => {
+    for (const g of GRUPOS) {
+      const antes = comparacion({ neto: '6000' }), v = comparacion({ neto: '6000', iguales: [g.id] })
+      expect(v.igual.valor - antes.igual.valor).toBeCloseTo(v.alla.total - antes.alla.total)
+    }
+  })
+  it('si todo se paga en la moneda del sueldo, el cambio no importa', () => {
+    const gastos = { comida: '0', transporte: '0', salud: '0', casa: '0', resto: '0', educacion: '0' }
+    const v = con({ modo: 'divisa', rentaAqui: '0', gastos, fijos: [{ nombre: '', monto: '1500', moneda: 'USD' }] })
+    expect(v).toMatchObject({ tipo: 'divisa', minimo: { valor: 0 } })
+  })
   it('señala un importe mal escrito y no cuenta uno vacío', () => {
     expect(con({ fijos: [{ nombre: '', monto: 'x', moneda: 'PEN' }] }).errores.fijo0).toBeTruthy()
     expect(comparacion({ fijos: [{ nombre: '', monto: '', moneda: 'USD' }] }).igual).toEqual(comparacion({}).igual)

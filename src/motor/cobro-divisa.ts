@@ -28,6 +28,7 @@ export function cobroEnDivisa(
   const enDivisa = sumar([alquilerEnLaMisma ? porFactor(costo.alquiler, 1 / cambio) : exacto(0), exacto(fijosEnLaMisma)])
   const enLocal = alquilerEnLaMisma ? otros : sumar([costo.alquiler, otros])
   const minimo = (alquiler: number, local: number) => {
+    if (local === 0 && neto >= alquiler) return 0
     const util = (neto - alquiler) * (1 - comision)
     return util > 0 ? local / util : Infinity
   }

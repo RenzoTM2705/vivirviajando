@@ -36,8 +36,8 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
   } else if (v.tipo === 'divisa') {
     const nombre = e.monedaCobro === 'USD' ? 'El dólar' : 'El euro'
     texto = Number.isFinite(v.minimo.valor) ? (
-      <>{nombre} está a <strong className="num">S/&nbsp;{v.cambio.toFixed(3)}</strong>. Te alcanza si no baja de <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(3)}</strong>
-        {v.minimo.max - v.minimo.min > 0.0005 && Number.isFinite(v.minimo.max) && <> (entre {v.minimo.min.toFixed(3)} y {v.minimo.max.toFixed(3)} según tu alquiler)</>}.
+      <>{nombre} está a <strong className="num">S/&nbsp;{v.cambio.toFixed(3)}</strong>.{v.minimo.valor > 0 && <> Te alcanza si no baja de <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(3)}</strong></>}
+        {v.minimo.max - v.minimo.min > 0.0005 && Number.isFinite(v.minimo.max) && <> (entre {v.minimo.min.toFixed(3)} y {v.minimo.max.toFixed(3)} según tu alquiler)</>}{v.minimo.valor > 0 && '.'}
         {v.minimo.max === Infinity && ' Con un alquiler más alto podría no alcanzar.'}</>
     ) : <>No cubre ni lo que pagas en {e.monedaCobro === 'USD' ? 'dólares' : 'euros'}.</>
   } else {
@@ -60,16 +60,23 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
   )
 }
 
-/** Sueldo menos gastos, un lugar por columna. */
-function Cuentas({ lados, moneda, sueldo }: { lados: Lado[]; moneda: string; sueldo: string }) {
+/** Sueldo menos gastos, un lugar por columna. La letra se ajusta a la columna para no partir ninguna cifra. */
+function Cuentas({ lados, moneda, sueldo, necesario }: { lados: Lado[]; moneda: string; sueldo: string; necesario: boolean }) {
+  const letra = (maximo: number, textos: string[]) => ({
+    fontSize: `clamp(10px, (${78 / lados.length}cqi - 12px) / ${(Math.max(...textos.map((t) => t.length)) * 0.64).toFixed(2)}, ${maximo}px)`,
+  })
+  const cifras = letra(16, lados.flatMap((l) => [dinero(l.neto, moneda), dinero(-l.total, moneda)]))
+  const notas = letra(15, lados.flatMap((l) => [dinero(l.netoLocal.valor, l.netoLocal.moneda), dinero(l.queda.min, moneda), dinero(l.queda.max, moneda)]))
+  const resto = letra(26, lados.map((l) => dinero(l.queda.valor, moneda)))
   const celda = 'num py-2.5 pl-3 text-right align-top'
   const fila = 'border-t border-verde/30'
-  const nota = 'block text-[15px] font-normal text-tenue'
+  const nota = 'block font-normal text-tenue'
   return (
-    <table className="mt-5 w-full table-fixed border-collapse">
+    <div className="@container mt-5">
+    <table className="w-full table-fixed border-collapse">
       <thead>
         <tr className="align-bottom">
-          <th className="w-[27%]"><span className="sr-only">Al mes</span></th>
+          <th className="w-[22%]"><span className="sr-only">Al mes</span></th>
           {lados.map((l, i) => <th key={i} scope="col" className="pb-2 pl-3 text-right font-semibold first-letter:uppercase">{l.nombre}</th>)}
         </tr>
       </thead>
@@ -77,24 +84,25 @@ function Cuentas({ lados, moneda, sueldo }: { lados: Lado[]; moneda: string; sue
         <tr className={fila}>
           <th scope="row" className="py-2.5 text-left align-top font-normal">{sueldo}</th>
           {lados.map((l, i) => (
-            <td key={i} className={celda}>{dinero(l.neto, moneda)}{l.netoLocal.moneda !== moneda && <span className={nota}>{dinero(l.netoLocal.valor, l.netoLocal.moneda)}</span>}</td>
+            <td key={i} className={celda} style={cifras}>{dinero(l.neto, moneda)}{necesario && i === 1 && <span className={`${nota} text-[15px]`}>necesario</span>}{l.netoLocal.moneda !== moneda && <span className={nota} style={notas}>{dinero(l.netoLocal.valor, l.netoLocal.moneda)}</span>}</td>
           ))}
         </tr>
         <tr className={fila}>
           <th scope="row" className="py-2.5 text-left align-top font-normal">Gastos</th>
-          {lados.map((l, i) => <td key={i} className={celda}>{dinero(-l.total, moneda)}</td>)}
+          {lados.map((l, i) => <td key={i} className={celda} style={cifras}>{dinero(-l.total, moneda)}</td>)}
         </tr>
         <tr className={`${fila} font-bold`}>
           <th scope="row" className="py-2.5 text-left align-top">Te queda</th>
           {lados.map(({ queda }, i) => (
-            <td key={i} className={`${celda} text-xl leading-tight sm:text-[26px] ${Math.round(queda.valor) < 0 ? 'text-error' : ''}`}>
+            <td key={i} className={`${celda} leading-tight ${Math.round(queda.valor) < 0 ? 'text-error' : ''}`} style={resto}>
               {dinero(queda.valor, moneda)}
-              {queda.max - queda.min > 1 && <span className={`${nota} mt-1`}>{dinero(queda.min, moneda)} a {dinero(queda.max, moneda)}</span>}
+              {queda.max - queda.min > 1 && <span className={`${nota} mt-1`} style={notas}>{dinero(queda.min, moneda)} a {dinero(queda.max, moneda)}</span>}
             </td>
           ))}
         </tr>
       </tbody>
     </table>
+    </div>
   )
 }
 
@@ -208,7 +216,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <div className="entra rounded-2xl bg-suave px-5 py-6 [--espera:70ms] sm:px-8 sm:py-7.5">
               <div ref={resultado}>
               <Respuesta v={v} e={e} destino={destino.nombre} titular={titular} />
-              {lados.length > 0 && <Cuentas lados={lados} moneda={vista} sueldo={divisa && enDivisa ? 'Equivale a' : divisa ? 'Recibes' : 'Sueldo'} />}
+              {lados.length > 0 && <Cuentas lados={lados} moneda={vista} sueldo={divisa && enDivisa ? 'Equivale a' : divisa ? 'Recibes' : 'Sueldo'} necesario={v.tipo === 'comparacion' && v.veredicto === null} />}
               {v.tipo === 'comparacion' && v.alla.queda.valor >= 0 && v.alla.queda.valor < v.aqui.queda.valor && (v.veredicto === null || v.veredicto === 'mejor' || v.veredicto === 'parecido') && (
                 <p className="mt-3">Sobra menos, pero en {v.alla.nombre} rinde al menos igual.</p>
               )}

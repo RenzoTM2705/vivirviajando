@@ -339,3 +339,28 @@ test('gastos fijos: se marcan, se añaden y se quitan', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Añadir gasto fijo' })).toBeFocused()
   await expect(total).toHaveText(antes!)
 })
+
+test('las cifras del resultado nunca se parten en dos líneas', async ({ page }) => {
+  await elegir(page, 'Tengo una oferta')
+  for (const width of [320, 360, 375, 390, 412, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const [neto, oferta] of [['4500', '2500'], ['45000', '25000'], ['1100', '900'], ['450000', '250000']] as const) {
+      await page.getByLabel('Sueldo neto al mes').fill(neto)
+      await page.getByLabel('Oferta neta al mes').fill(oferta)
+      for (const moneda of ['S/', 'US$']) {
+        await page.getByText(moneda, { exact: true }).first().click()
+        const partidas = await page.locator('main table').first().evaluate((t) => {
+          const malas: string[] = []
+          const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT)
+          while (w.nextNode()) {
+            const rango = document.createRange()
+            rango.selectNodeContents(w.currentNode)
+            if (/\d/.test(w.currentNode.textContent!) && new Set([...rango.getClientRects()].map((x) => Math.round(x.top))).size > 1) malas.push(w.currentNode.textContent!)
+          }
+          return malas
+        })
+        expect(partidas, `${width} px, ${neto}, ${moneda}`).toEqual([])
+      }
+    }
+  }
+})

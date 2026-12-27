@@ -67,7 +67,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
         Incluir mi sueldo y mis importes
       </label>
       <p className="mb-4 text-tenue">
-        {con ? 'Se verán tu sueldo y tus gastos.' : `Tus importes no se comparten.${conclusion ? ' La imagen muestra la conclusión, sin cifras.' : ''}`}
+        {con ? 'Se verán tu sueldo y tus gastos.' : `Tus importes no se comparten.${e.modo === 'oferta' ? ' El enlace indica que tienes una oferta.' : ''}${conclusion ? ' La imagen muestra la conclusión, sin cifras.' : ''}`}
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={copiar} className="boton">Copiar enlace</button>

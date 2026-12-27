@@ -69,13 +69,12 @@ export function calcularCosto(
       return [r, conMargen(gastos[r] * factor(r), MARGEN_PRECIOS)]
     }),
   ) as Record<Rubro, Importe>
-  // Lo que sobra se gasta allá: su valor depende solo de los gastos que sí cambian de precio.
-  const cambian = RUBROS.filter((r) => !iguales.includes(r))
-  const enLima = cambian.reduce((s, r) => s + gastos[r], 0)
+  const enLima = RUBROS.reduce((s, r) => s + gastos[r], 0)
+  // Lo que sobra se gasta a precios de allá, aunque un gasto esté marcado como fijo.
   // Se pondera con los gastos de la persona; si no indicó ninguno, todos los rubros pesan igual.
   const nivel =
     enLima > 0
-      ? cambian.reduce((s, r) => s + gastos[r] * factor(r), 0) / enLima
+      ? RUBROS.reduce((s, r) => s + gastos[r] * factor(r), 0) / enLima
       : RUBROS.reduce((s, r) => s + factor(r), 0) / RUBROS.length
   return {
     moneda: destino.moneda,
