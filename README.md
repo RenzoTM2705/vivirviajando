@@ -6,7 +6,7 @@
 
 - De Perú a 28 países, sin elegir ciudades. Los alquileres los pones tú; los demás gastos se estiman con promedios nacionales y puedes escribir los tuyos o marcarlos como fijos.
 - Muestra rangos, no solo una cifra, y explica [de dónde sale cada número](src/app/metodologia/page.tsx).
-- Las cuentas se hacen en el navegador: el sueldo no se envía ni se guarda. Para compartir hay enlace e imagen, sin importes salvo que la persona los incluya.
+- Las cuentas se hacen en el navegador: el sueldo no se envía ni se guarda. El enlace para compartir no lleva importes salvo que la persona los incluya; la imagen, que se guarda en su equipo, muestra todo el resultado.
 - Sin base de datos, cuentas, cookies ni analítica.
 
 ## Cómo funciona

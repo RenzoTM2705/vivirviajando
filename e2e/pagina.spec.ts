@@ -191,16 +191,41 @@ test('compartir: enlace sin sueldo por defecto y con él si se pide', async ({ p
   await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('4,500')
 })
 
-test('compartir: guarda una imagen PNG', async ({ page }) => {
-  for (const con of [false, true]) {
-    if (con) await page.getByLabel('Incluir mi sueldo').check()
+test('la imagen guardada lleva los datos del resultado, sin marcar nada', async ({ page }) => {
+  // Se anota cada texto que se dibuja, para comprobar el contenido de la imagen.
+  await page.addInitScript(() => {
+    const dibujar = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (...a) { ((window as unknown as { dicho?: string[] }).dicho ??= []).push(a[0]); dibujar.apply(this, a) }
+  })
+  await page.goto('/')
+  const guardar = async (nombre: string) => {
+    await page.evaluate(() => { Object.assign(window, { dicho: [] }) })
     const baja = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Guardar imagen' }).click()
     const archivo = await baja
-    expect(archivo.suggestedFilename()).toBe('vivirviajando-espana.png')
-    await archivo.saveAs(test.info().outputPath(`imagen-${con}.png`))
+    await archivo.saveAs(test.info().outputPath(`${nombre}.png`))
     await expect(page.getByText('Imagen guardada')).toBeVisible()
+    const dicho = await page.evaluate(() => (window as unknown as { dicho: string[] }).dicho)
+    // Todo importe de la tabla y de los gastos que se ve en la página está en la imagen.
+    const cifras = await page.locator('main table').first().locator('td').evaluateAll((cs) => cs.map((c) => c.firstChild!.textContent!))
+    const gastos = await page.locator('main dl').first().locator('.num').evaluateAll((ns) => ns.map((n) => n.lastChild!.textContent!))
+    expect(cifras.length + gastos.length).toBeGreaterThan(8)
+    for (const x of cifras) expect(dicho, nombre).toContain(x)
+    // El total de los gastos lleva el signo menos en la imagen, como en la tabla.
+    for (const x of gastos) expect(dicho.map((t) => t.replace('−', '')), nombre).toContain(x)
+    return { archivo: archivo.suggestedFilename(), dicho: dicho.join(' ') }
   }
+  await page.getByLabel('Sueldo neto al mes').fill('5432')
+  const a = await guardar('explorar')
+  expect(a.archivo).toBe('vivirviajando-espana.png')
+  expect(a.dicho).toContain('necesario')
+  await elegir(page, 'Tengo una oferta')
+  await page.getByLabel('Oferta neta al mes').fill('2345')
+  expect((await guardar('oferta')).dicho).toMatch(/€\s2,345/)
+  await elegir(page, 'Cobro en US$ o €')
+  const c = await guardar('divisa')
+  expect(c.archivo).toBe('vivirviajando-cobro-en-dolares.png')
+  expect(c.dicho).toMatch(/US\$\s1,500/)
 })
 
 test('páginas para buscadores: título, dirección canónica, portada y contenido', async ({ page, request }) => {

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { enlaceDe } from './enlaces.ts'
 import { dibujar } from './imagen.ts'
 import type { Datos, Estado, Lado, Vista } from './modelo.ts'
-import { preguntaDe, titularDe, titularSinImportes } from './titular.ts'
+import { detalleDe, preguntaDe, titularDe } from './titular.ts'
 
-export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
+export function Compartir({ e, v, datos, destino, lados, moneda, sueldo, fuentes }: {
   e: Estado
   v: Vista
   datos: Datos
   destino: string
   lados: Lado[]
   moneda: string
+  /** Nombre de la fila del sueldo en el resultado. */
+  sueldo: string
   fuentes: string[]
 }) {
   const [con, setCon] = useState(false)
@@ -22,8 +24,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
   useEffect(() => { setAviso(''); setUrl('') }, [e, con])
 
   const direccion = () => location.origin + enlaceDe(e, datos, con)
-  const conclusion = v.tipo === 'comparacion' && v.veredicto !== null
-  const titulo = con ? titularDe(v, e, destino) : titularSinImportes(v, e, destino)
+  const titulo = titularDe(v, e, destino)
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(direccion())
@@ -44,7 +45,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
     try {
       const quien = e.perfil === 'pareja' ? 'Para una pareja' : 'Para una persona'
       const blob = await dibujar({
-        titulo, moneda, fuentes: con || conclusion ? fuentes : [], web: location.host, lados: con ? lados : [], necesario: v.tipo === 'comparacion' && !conclusion,
+        titulo, detalle: detalleDe(v, e), moneda, sueldo, fuentes, web: location.host, lados, necesario: v.tipo === 'comparacion' && v.veredicto === null,
         subtitulo: `${quien} que vive en Perú`,
       })
       const a = document.createElement('a')
@@ -63,10 +64,10 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
       <h2>Comparte el resultado</h2>
       <label className="mt-2 flex min-h-11 items-center gap-3">
         <input type="checkbox" checked={con} onChange={(ev) => setCon(ev.target.checked)} className="size-5 shrink-0" />
-        Incluir mi sueldo y mis importes
+        Incluir mi sueldo y mis importes en el enlace
       </label>
       <p className="mb-4 text-tenue">
-        {con ? 'Se verán tu sueldo y tus gastos.' : `Tus importes no se comparten.${e.modo === 'oferta' ? ' El enlace indica que tienes una oferta.' : ''}${conclusion ? ' La imagen muestra la conclusión, sin cifras.' : ''}`}
+        {con ? 'Quien abra el enlace verá tu sueldo y tus gastos.' : `El enlace no lleva tus importes.${e.modo === 'oferta' ? ' Indica que tienes una oferta.' : ''}`} La imagen siempre los muestra.
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={copiar} className="boton">Copiar enlace</button>

@@ -164,6 +164,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
   const { USD, EUR } = datos.cambio.tasas
   const fechaDe = (f: string) => fechaLarga(f > hoy ? hoy : f)
   const citas = [atribucion('inei'), ...(divisa ? [] : [atribucion('bancoMundial')]), atribucion('frankfurter')]
+  const sueldo = divisa && enDivisa ? 'Equivale a' : divisa ? 'Recibes' : 'Sueldo'
   const lados = v.tipo === 'comparacion' ? [v.aqui, v.alla] : v.tipo === 'divisa' ? [v.aqui] : []
 
   return (
@@ -186,7 +187,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <div className="entra rounded-2xl bg-suave px-5 py-6 [--espera:70ms] sm:px-8 sm:py-7.5">
               <div ref={resultado}>
               <Respuesta v={v} e={e} destino={destino.nombre} />
-              {lados.length > 0 && <Cuentas lados={lados} moneda={vista} sueldo={divisa && enDivisa ? 'Equivale a' : divisa ? 'Recibes' : 'Sueldo'} necesario={v.tipo === 'comparacion' && v.veredicto === null} />}
+              {lados.length > 0 && <Cuentas lados={lados} moneda={vista} sueldo={sueldo} necesario={v.tipo === 'comparacion' && v.veredicto === null} />}
               {v.tipo === 'comparacion' && v.alla.queda.valor >= 0 && v.alla.queda.valor < v.aqui.queda.valor && (v.veredicto === null || v.veredicto === 'mejor' || v.veredicto === 'parecido') && (
                 <p className="mt-3">Sobra menos, pero en {v.alla.nombre} rinde al menos igual.</p>
               )}
@@ -210,7 +211,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             )}
 
             {lados.length > 0 && <Gastos lados={lados} moneda={vista} />}
-            {lados.length > 0 && <Compartir {...{ e, v, datos, lados, moneda: vista, fuentes: citas }} destino={destino.nombre} />}
+            {lados.length > 0 && <Compartir {...{ e, v, datos, lados, moneda: vista, sueldo, fuentes: citas }} destino={destino.nombre} />}
           </div>
 
           <section className="entra [--espera:140ms]">

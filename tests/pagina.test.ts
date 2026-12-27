@@ -4,7 +4,7 @@ import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
 import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
 import { calcular, cambiar, estimadosAlla, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
-import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
+import { detalleDe, preguntaDe } from '../src/pagina/titular.ts'
 import { dinero, leerNumero } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
@@ -219,14 +219,16 @@ describe('compartir', () => {
     for (const r of rutas) expect(r).toMatch(/^\/pais\/[a-z0-9-]+$/)
     expect(slug('República Dominicana')).toBe('republica-dominicana')
   })
-  it('el título sin importes no lleva cifras', () => {
-    for (const modo of MODOS) {
-      for (const oferta of ['', '900', '2050', '9000']) {
-        const e = { ...INICIAL, modo, oferta }
-        expect(titularSinImportes(calcular(e, d), e, 'España')).not.toMatch(/\d/)
-      }
-    }
-    expect(titularDe(con({}), INICIAL, 'España')).toMatch(/\d/)
+  it('la pregunta que acompaña al enlace no lleva cifras', () => {
+    for (const modo of MODOS) expect(preguntaDe({ ...PROPIO, modo }, 'España')).not.toMatch(/\d/)
+  })
+  it('la imagen lleva la cifra de cada situación', () => {
+    const oferta = { ...INICIAL, modo: 'oferta' as const, oferta: '2000' }
+    const v = comparacion(oferta)
+    expect(detalleDe(v, oferta)).toBe(`Para vivir igual: ${dinero(v.igual.valor, 'PEN')}, entre ${dinero(v.igual.min, 'PEN')} y ${dinero(v.igual.max, 'PEN')}`)
+    expect(detalleDe(con({}), INICIAL)).toMatch(/^Entre S/)
+    const divisa = { ...INICIAL, modo: 'divisa' as const }
+    expect(detalleDe(con(divisa), divisa)).toMatch(/^Cobras US\$\s1,500, con el dólar a S\/\s3\.\d{3}\. Alcanza si no baja de S\/\s1\.\d{3}$/)
   })
   it('los grupos no chocan con los demás nombres del enlace', () => {
     for (const { id } of GRUPOS) expect(['hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas', 'iguales', 'fijo']).not.toContain(id)
