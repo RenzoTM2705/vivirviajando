@@ -1,6 +1,6 @@
 /** Rutas de la web y enlace para compartir. El sueldo solo viaja si la persona lo pide, y siempre tras `#`, que no llega al servidor. */
 import { DISTRITOS_SIN_ALQUILER } from './lima.ts'
-import { cambiar, GRUPOS, INICIAL, type Datos, type Estado } from './modelo.ts'
+import { cambiar, GRUPOS, INICIAL, MAX_FIJOS, type Datos, type Estado, type MonedaVista } from './modelo.ts'
 import { slug } from './slug.ts'
 
 export { slug }
@@ -36,6 +36,9 @@ export function enlaceDe(e: Estado, d: Pick<Datos, 'paises'>, conImportes: boole
     if (e.modo === 'oferta') q.set('pagas', e.pagas)
     if (e.modo === 'divisa' && e.alquilerEnDivisa) q.set('alquiler-en-divisa', 'si')
     for (const { id } of GRUPOS) if (e.gastos[id].trim()) q.set(id, e.gastos[id].trim())
+    if (e.modo !== 'divisa' && e.iguales.length) q.set('iguales', e.iguales.join('.'))
+    // El nombre puede ser personal: solo viajan el importe y la moneda.
+    for (const f of e.fijos) if (f.monto.trim()) q.append('fijo', `${f.moneda}.${f.monto.trim()}`)
   }
   return `${e.modo === 'divisa' ? RUTA_COBRO : rutaDe(e.destino, d)}#${q}`
 }
@@ -60,5 +63,11 @@ export function leerEnlace(hash: string, inicial: Partial<Estado>, d: Datos): Es
   for (const c of USA[e.modo]) e[c] = texto(TEXTOS[c]) ?? e[c]
   e.gastos = { ...e.gastos }
   for (const { id } of GRUPOS) e.gastos[id] = texto(id) ?? e.gastos[id]
+  const iguales = q.get('iguales')?.split('.') ?? []
+  e.iguales = GRUPOS.map((g) => g.id).filter((id) => iguales.includes(id))
+  e.fijos = q.getAll('fijo').slice(0, MAX_FIJOS).flatMap((x) => {
+    const m = /^(PEN|USD|EUR)\.(.{1,16})$/.exec(x)
+    return m ? [{ nombre: '', moneda: m[1] as MonedaVista, monto: m[2]! }] : []
+  })
   return e
 }

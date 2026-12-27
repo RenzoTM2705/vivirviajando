@@ -42,6 +42,9 @@ export default function Metodologia() {
         <ul>
           <li>Partimos del gasto por persona en Lima según el INEI y lo adaptamos a quien vive solo o en pareja, que comparte menos gastos que una familia. La educación empieza en cero.</li>
           <li>Para pasarlos a otro país usamos los precios por rubro del Banco Mundial, con un margen del {pct(MARGEN_PRECIOS)}. Son promedios nacionales: no distinguen Miami de Nueva York.</li>
+          <li>Si marcas un gasto como «Fijo», pagarás los mismos soles en el destino: solo cambia de moneda y no lleva margen. Los otros gastos fijos funcionan igual, en la moneda que elijas.</li>
+          <li>Lo que te sobra se ajusta con los precios del destino, según el peso de cada uno de tus gastos, también los fijos.</li>
+          <li>Si cobras en dólares o euros, los gastos fijos en esa moneda se pagan antes de cambiar, sin comisión.</li>
           <li>Los márgenes, los metros cuadrados y parte de esa adaptación son supuestos nuestros, no mediciones.</li>
         </ul>
 

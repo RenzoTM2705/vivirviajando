@@ -53,7 +53,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             </Selector>
             <CampoImporte id="netoDivisa" rotulo="Neto al mes" unidad={simbolo(e.monedaCobro)} valor={e.netoDivisa} error={errores.netoDivisa} alCambiar={(netoDivisa) => cambiar({ netoDivisa })} className="min-w-0" />
             <CampoImporte id="comision" rotulo="Lo que pierdes al cambiar" unidad="%" valor={e.comision} error={errores.comision} alCambiar={(comision) => cambiar({ comision })}
-              ayuda="Comisión y diferencia con el cambio oficial. El 2 % es un ejemplo." className={campo} />
+              ayuda="Comisión y peor cambio. El 2 % es un ejemplo." className={campo} />
             <label className={`${campo} flex min-h-11 items-center gap-3`}>
               <input type="checkbox" checked={e.alquilerEnDivisa} onChange={(ev) => cambiar({ alquilerEnDivisa: ev.target.checked })} className="size-5 shrink-0" />
               Pago el alquiler en {e.monedaCobro === 'USD' ? 'dólares' : 'euros'}
@@ -62,7 +62,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
         ) : (
           <>
             <CampoImporte id="neto" rotulo={e.perfil === 'pareja' ? 'Sueldo neto al mes entre los dos' : 'Sueldo neto al mes'} unidad="S/" valor={e.neto} error={errores.neto} alCambiar={(neto) => cambiar({ neto })}
-              ayuda={e.neto === NETO_EJEMPLO ? 'Es un ejemplo: pon el tuyo, con las gratificaciones repartidas en el año.' : 'Con las gratificaciones repartidas en el año.'} className={campo} />
+              ayuda={e.neto === NETO_EJEMPLO ? 'Ejemplo: pon el tuyo, con gratificaciones incluidas.' : 'Gratificaciones incluidas, repartidas en 12 meses.'} className={campo} />
             <Selector id="destino" rotulo="Te irías a" valor={e.destino} alCambiar={(v) => cambiar({ destino: v })} className={campo}>
               <optgroup label="Ciudades con alquiler estimado">{ciudades.map((x) => <option key={x.id} value={x.id}>{x.nombre}{vencidas.has(x.id) ? ' (escribe el alquiler)' : ''}</option>)}</optgroup>
               <optgroup label="Países: tú escribes el alquiler">
@@ -80,8 +80,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar: pon lo que pagas, o 0 si no pagas." className={`${campo} entra`} />}
-        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo} entra`} />}
+        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="Pon 0 si no pagas." className={`${campo} entra`} />}
+        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="Búscalo en un portal de anuncios." className={`${campo} entra`} />}
       </div>
     </form>
   )
