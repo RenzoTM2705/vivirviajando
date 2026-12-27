@@ -1,4 +1,8 @@
 # CURRENT_TASK.md
 
-- Fases 0 a 4 terminadas e integradas en `develop`, con el diseño «Clara» (sin remoto ni push). La Fase 5 (publicación) espera la aprobación de Renzo.
+- Fase 5 preparada en `develop`, sin remoto ni push. Falta la autorización para crear el repositorio y publicar.
+- Decidir antes: nombre, Zillow, INEI, si la tarea mensual guarda directamente en `main` y la licencia del código.
+- Tras publicar: revisar `/robots.txt`, lanzar a mano la tarea de datos, probar en un teléfono real y añadir la ficha al portfolio.
+- Después de cada actualización mensual, traer `main` a `develop` antes de seguir trabajando.
+- Pendiente cuando salga el decreto de la UIT: reglas de sueldo de 2027 en `src/motor/sueldo-peru.ts`.
 - Actualizado: 2026-12-26.

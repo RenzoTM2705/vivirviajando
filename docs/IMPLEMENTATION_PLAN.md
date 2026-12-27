@@ -10,4 +10,4 @@ El detalle está en [PLANIFICACION.md](PLANIFICACION.md), sección 10. Cada fase
 | 3. Página principal | Terminada (2026-12-26) |
 | 4. Compartir y buscadores | Terminada (2026-12-26) |
 | Rediseño a «Clara» | Terminado (2026-12-26) |
-| 5. Publicación | Sin empezar |
+| 5. Publicación | Preparada en local (2026-12-26); falta publicar |
