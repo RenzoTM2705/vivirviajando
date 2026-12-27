@@ -10,7 +10,7 @@ export type Gastos = Record<Rubro, number>
  *
  * Personas por hogar en Lima: 3,2, según las fichas técnicas de la ENAHO 2025 (INEI).
  * Menores de 14: SUPUESTO de 0,6 por hogar; no se encontró el dato oficial. Si fueran 0,
- * los gastos bajarían un 5 %; si fueran 1, subirían un 4 %.
+ * los gastos bajarían un 6 %; si fueran 1, subirían un 4 %.
  */
 export const HOGAR_LIMA = { personas: 3.2, menores: 0.6 } as const
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { RUBROS, type Alquiler, type Cambio, type Canasta, type Pais, type Rubro } from '../src/datos/esquema.ts'
 import {
   adultosEquivalentes, calcularCosto, cobroEnDivisa, comparar, costoEn, estimarAlquiler, exacto,
-  gastosDePartida, gastosQueMasCambian, promedioMensual, sueldoNetoPeru, tasaEntre, type Gastos,
+  gastosDePartida, gastosQueMasCambian, METROS, promedioMensual, sueldoNetoPeru, tasaEntre, type Gastos,
 } from '../src/motor/index.ts'
 
 const HOY = '2026-12-26'
@@ -91,12 +91,16 @@ describe('comparación', () => {
   it('Lima con Lima pide el mismo sueldo', () => {
     expect(comparar({ netoOrigen: 3000, origen: lima, destino: lima }).sueldoParaVivirIgual.valor).toBe(3000)
   })
-  it('si el sueldo no alcanza en origen, compara con la misma falta', () => {
-    const r = comparar({ netoOrigen: 1070, origen: lima, destino: bcn })
+  it('si hoy falta dinero, pide al menos cubrir el destino', () => {
+    const r = comparar({ netoOrigen: 1070, netoDestino: 990, origen: lima, destino: bcn })
     expect(r.quedaOrigen.valor).toBe(-930)
-    expect(r.sueldoParaVivirIgual.valor).toBeCloseTo(1000 - 279) // 930 × 0,3
-    expect(r.sueldoParaVivirIgual.min).toBeLessThan(r.sueldoParaVivirIgual.valor)
-    expect(r.sueldoParaVivirIgual.max).toBeGreaterThan(r.sueldoParaVivirIgual.valor)
+    expect(r.sueldoParaVivirIgual).toEqual(bcn.total)
+    expect(r.veredicto).toBe('no-cubre')
+  })
+  it('no llama «parecido» a un sueldo que no cubre los gastos', () => {
+    const caro = calcularCosto(gastos, { valor: 700, min: 400, max: 1000 }, ESPANA, PERU)
+    const v = (n: number) => comparar({ netoOrigen: 2100, netoDestino: n, origen: lima, destino: caro }).veredicto
+    expect([v(990), v(1010)]).toEqual(['no-cubre', 'parecido'])
   })
   it('más alquiler en destino solo suma esa diferencia, también a quien ahorra mucho', () => {
     const caro = calcularCosto(gastos, exacto(1700), ESPANA, PERU)
@@ -132,15 +136,66 @@ describe('comparación', () => {
 })
 
 describe('cobro en otra moneda', () => {
+  const conRango = calcularCosto(gastos, { valor: 1000, min: 800, max: 1200 }, PERU, PERU)
   it('coincide con el cálculo a mano', () => {
-    const r = cobroEnDivisa(750, 'EUR', lima, tasas) // 750 × 4 = 3000 soles
-    expect(r.escenarios.map((e) => Math.round(e.queda))).toEqual([700, 850, 1000, 1150, 1300])
-    expect(r.cambioMinimo).toBeCloseTo(2000 / 750)
+    const r = cobroEnDivisa(750, 'EUR', conRango, tasas) // 750 × 4 = 3000 soles
+    expect(r.escenarios.map((e) => Math.round(e.queda.valor))).toEqual([700, 850, 1000, 1150, 1300])
+    expect(r.escenarios[2]!.queda).toEqual({ valor: 1000, min: 800, max: 1200 })
+    expect(r.cambioMinimo.valor).toBeCloseTo(2000 / 750)
+    expect(r.cambioMinimo.min).toBeCloseTo(1800 / 750)
+    expect(r.cambioMinimo.max).toBeCloseTo(2200 / 750)
   })
-  it('descuenta la comisión', () => {
-    const r = cobroEnDivisa(750, 'EUR', lima, tasas, 0.02)
-    expect(r.escenarios[2]!.ingreso).toBeCloseTo(2940)
-    expect(() => cobroEnDivisa(750, 'EUR', lima, tasas, 1)).toThrow()
+  it('descuenta la comisión también del cambio mínimo', () => {
+    const r = cobroEnDivisa(750, 'EUR', lima, tasas, { comision: 0.02 })
+    expect(r.escenarios[2]!.queda.valor).toBeCloseTo(940)
+    expect(r.cambioMinimo.valor).toBeCloseTo(2000 / 735)
+    expect(() => cobroEnDivisa(750, 'EUR', lima, tasas, { comision: 1 })).toThrow()
+  })
+  it('con el alquiler en la misma moneda, solo el resto depende del cambio', () => {
+    // 1000 soles = 250 €: quedan 500 € para 1000 soles de gastos.
+    const r = cobroEnDivisa(750, 'EUR', lima, tasas, { alquilerEnLaMisma: true })
+    expect(r.cambioMinimo.valor).toBeCloseTo(2)
+    expect(r.escenarios.map((e) => Math.round(e.queda.valor))).toEqual([800, 900, 1000, 1100, 1200])
+    expect(cobroEnDivisa(200, 'EUR', lima, tasas, { alquilerEnLaMisma: true }).cambioMinimo.valor).toBe(Infinity)
+  })
+})
+
+// Los casos anteriores usan precios uniformes. Estos distinguen rubros, años y extremos.
+describe('datos desiguales', () => {
+  const peru: Pais = { ...PERU, ajuste: 1.25, ppp: { ...todos(2), alimentos: 4 } }
+  const fuera: Pais = { ...ESPANA, ajuste: 1.5, ppp: { ...todos(1), transporte: 3 } }
+  const rango = { valor: 1000, min: 750, max: 1250 }
+  const o = calcularCosto(gastos, rango, peru, peru)
+  const d = calcularCosto(gastos, { valor: 700, min: 630, max: 770 }, fuera, peru)
+  it('usa el precio de cada rubro y el ajuste de los dos países', () => {
+    expect(d.rubros.alimentos.valor).toBeCloseTo(240) // 800 × (1 × 1,5) ÷ (4 × 1,25)
+    expect(d.rubros.transporte.valor).toBeCloseTo(360) // 200 × (3 × 1,5) ÷ (2 × 1,25)
+    expect(d.nivel.valor).toBeCloseTo(0.6) // 600 ÷ 1000, ponderado por gasto
+  })
+  it('cada extremo sale del lado correcto', () => {
+    const r = comparar({ netoOrigen: 3000, netoDestino: 2000, origen: o, destino: d })
+    expect(r.quedaOrigen).toEqual({ valor: 1000, min: 750, max: 1250 })
+    expect(r.quedaDestino!.min).toBeCloseTo(2000 - 770 - 660)
+    expect(r.quedaDestino!.max).toBeCloseTo(2000 - 630 - 540)
+    expect(r.sueldoParaVivirIgual.valor).toBeCloseTo(1300 + 600)
+    expect(r.sueldoParaVivirIgual.min).toBeCloseTo(1170 + 750 * 0.54)
+    expect(r.sueldoParaVivirIgual.max).toBeCloseTo(1430 + 1250 * 0.66)
+  })
+  it('ordena por tamaño aunque la diferencia sea negativa', () => {
+    const barato = calcularCosto(gastos, exacto(0), ESPANA, PERU)
+    expect(gastosQueMasCambian(lima, barato, tasas)[0]).toEqual({ concepto: 'alquiler', diferencia: -1000 })
+  })
+  it('rechaza alquileres, superficies y años no válidos', () => {
+    const malos = [NaN, -500, Infinity].map(exacto).concat({ valor: 5, min: 6, max: 7 })
+    for (const m of malos) expect(() => calcularCosto(gastos, m, ESPANA, PERU)).toThrow(/Alquiler/)
+    expect(() => calcularCosto(gastos, exacto(1), { ...ESPANA, anioPpp: 2024 }, PERU)).toThrow(/años/)
+    const a: Alquiler = {
+      id: 'x', ciudad: 'x', zona: 'x', pais: 'PER', moneda: 'USD', unidad: 'm2', valor: 12,
+      mide: 'x', confianzaBase: 'media', fuente: 'bcrp', fechaDato: '2026-09-30', fechaConsulta: HOY,
+    }
+    for (const m of [NaN, 0, -45]) expect(() => estimarAlquiler(a, PERU, m, tasas, HOY)).toThrow(/superficie/)
+    expect(estimarAlquiler(a, PERU, METROS.sola, tasas, HOY)!.max).toBeCloseTo(1800 * 1.15)
+    expect(METROS.pareja).toBeGreaterThan(METROS.sola)
   })
 })
 
@@ -150,6 +205,7 @@ describe('sueldo neto en Perú', () => {
     // 4500 × 14,18 = 63 810 − 38 500 = 25 310 × 8 % = 2024,80 ÷ 12 = 168,73
     expect(onp(4500).impuestoMensual).toBeCloseTo(168.73, 2)
     expect(onp(4500).netoMensual).toBeCloseTo(4500 - 585 - 168.73, 2)
+    expect(onp(4500).netoPromedio).toBeCloseTo(4500 - 585 - 168.73 + (4500 * 2.18) / 12, 2)
     // 12 000 × 14,18 = 170 160 − 38 500 = 131 660: 27 500 al 8 %, 82 500 al 14 %, 21 660 al 17 %
     expect(onp(12_000).impuestoMensual * 12).toBeCloseTo(2200 + 11_550 + 3682.2, 1)
     // 30 000 × 14,18 = 425 400 − 38 500 = 386 900: 2200 + 11 550 + 14 025 + 11 000 + 139 400 al 30 %

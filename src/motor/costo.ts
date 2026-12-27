@@ -1,7 +1,7 @@
 import { RUBROS, type Alquiler, type Cambio, type Pais, type Rubro } from '../datos/esquema.ts'
 import { alquilerVigente, confianza } from '../datos/proteccion.ts'
 import type { Gastos, Perfil } from './canasta.ts'
-import { conMargen, exacto, porFactor, sumar, tasaEntre, type Importe } from './importe.ts'
+import { conMargen, exacto, exigirPositivo, porFactor, sumar, tasaEntre, type Importe } from './importe.ts'
 
 /** SUPUESTOS de producto, no mediciones: cuánto puede desviarse cada tipo de dato. */
 export const MARGEN_ALQUILER = { alta: 0.1, media: 0.15, baja: 0.25 } as const
@@ -17,6 +17,7 @@ export function estimarAlquiler(
   a: Alquiler, pais: Pais, metros: number, tasas: Cambio['tasas'], hoy: string,
 ): Importe | null {
   if (a.pais !== pais.codigo) throw new Error(`${a.id} no está en ${pais.codigo}`)
+  if (a.unidad === 'm2') exigirPositivo('La superficie', metros)
   if (!alquilerVigente(a, hoy)) return null
   const mensual = a.unidad === 'm2' ? a.valor * metros : a.valor
   return conMargen(mensual * tasaEntre(a.moneda, pais.moneda, tasas), MARGEN_ALQUILER[confianza(a, hoy)])
@@ -36,6 +37,11 @@ export function calcularCosto(gastos: Gastos, alquiler: Importe, destino: Pais, 
   if (peru.codigo !== 'PER') throw new Error('La referencia de precios debe ser Perú')
   if (destino.anioPpp !== peru.anioPpp || destino.anioAjuste !== peru.anioAjuste) {
     throw new Error(`${destino.codigo} y Perú son de años distintos`)
+  }
+  // Cero vale: hay quien no paga alquiler.
+  const { min, valor, max } = alquiler
+  if (![min, valor, max].every(Number.isFinite) || min < 0 || min > valor || valor > max) {
+    throw new RangeError('Alquiler no válido')
   }
   const enPeru = destino.codigo === 'PER'
   const factor = (r: Rubro) => (destino.ppp[r] * destino.ajuste) / (peru.ppp[r] * peru.ajuste)

@@ -8,7 +8,7 @@ type Reglas = {
   onp: number
   afpAporte: number
   afpPrima: number
-  /** La prima solo se cobra hasta esta remuneración. */
+  /** La prima solo se cobra hasta esta remuneración. La SBS la ajusta cada trimestre; aquí se usa una por año (menos de S/ 1 al mes de diferencia). */
   topePrima: number
 }
 

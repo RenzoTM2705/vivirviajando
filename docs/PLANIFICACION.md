@@ -156,7 +156,8 @@ El impuesto está repartido en 12 meses; la retención real varía de un mes a o
 
 - La persona indica su sueldo neto en US$ o €, y la página lo pasa a soles con el cambio del día.
 - Muestra cuánto le queda y qué ocurre si la moneda sube o baja un 5 % o un 10 %.
-- Indica el tipo de cambio a partir del cual deja de cubrir sus gastos.
+- Indica, con su rango, el tipo de cambio a partir del cual deja de cubrir sus gastos.
+- Pregunta si el alquiler se paga en soles o en la moneda del sueldo, porque cambia mucho ese límite.
 - Avisa de que bancos y plataformas aplican otro cambio y comisiones.
 
 ## 6. Cómo se calcula
@@ -177,6 +178,10 @@ nivel_destino = gastos sin alquiler en el destino ÷ los mismos gastos en Lima
 «Vivir igual» significa pagar los mismos gastos y que lo que sobra compre lo mismo que hoy.
 
 **Cambio en la Fase 1:** la fórmula prevista multiplicaba el costo del destino por la proporción entre sueldo y gastos. A quien ahorra mucho le exigía un sueldo exagerado, porque su ahorro crecía con el alquiler del destino. A una pareja con S/ 8.000 le pedía US$ 7.753 en Miami; ahora, US$ 5.904.
+
+**Si hoy el sueldo no cubre los gastos en Lima**, esa falta no se traslada: el mínimo es el costo del destino, y la página debe avisarlo.
+
+**Los dos sueldos usan la misma base:** el total neto del año entre doce, con gratificaciones o pagas extra. Mezclar un mes normal con un promedio anual favorece a uno de los lados.
 
 ### Supuestos del cálculo
 
@@ -201,17 +206,17 @@ Es un promedio de todos los miembros del hogar, niños incluidos. No es el gasto
 
 ### Ejemplo con datos reales
 
-Persona sola con S/ 3.746 netos (S/ 4.500 brutos con ONP) en Jesús María. Gasta S/ 2.910, con S/ 1.820 de alquiler, y le quedan S/ 836.
+Persona sola con S/ 4.500 brutos y ONP en Jesús María: S/ 4.564 netos de promedio, gratificaciones incluidas. Gasta S/ 2.910, con S/ 1.820 de alquiler, y le quedan S/ 1.654.
 
 | Ciudad | Alquiler | Costo mensual | Neto para vivir igual | Rango |
 |---|---:|---:|---:|---:|
-| Barcelona | € 1.141 | € 1.516 | € 1.803 | 1.482 a 2.156 |
-| Montreal | CAD 1.262 | CAD 2.043 | CAD 2.641 | 2.084 a 3.264 |
-| Toronto | CAD 1.748 | CAD 2.529 | CAD 3.127 | 2.521 a 3.799 |
-| Vancouver | CAD 1.842 | CAD 2.623 | CAD 3.221 | 2.606 a 3.902 |
-| Los Ángeles | US$ 2.902 | US$ 3.497 | US$ 3.953 | 2.899 a 5.056 |
-| Miami | US$ 2.632 | US$ 3.227 | US$ 3.683 | 2.696 a 4.719 |
-| Nueva York | US$ 3.350 | US$ 3.945 | US$ 4.401 | 3.235 a 5.616 |
+| Barcelona | € 1.141 | € 1.516 | € 2.085 | 1.735 a 2.465 |
+| Montreal | CAD 1.262 | CAD 2.043 | CAD 3.227 | 2.611 a 3.908 |
+| Toronto | CAD 1.748 | CAD 2.529 | CAD 3.713 | 3.049 a 4.443 |
+| Vancouver | CAD 1.842 | CAD 2.623 | CAD 3.807 | 3.133 a 4.546 |
+| Los Ángeles | US$ 2.902 | US$ 3.497 | US$ 4.399 | 3.300 a 5.547 |
+| Miami | US$ 2.632 | US$ 3.227 | US$ 4.129 | 3.098 a 5.210 |
+| Nueva York | US$ 3.350 | US$ 3.945 | US$ 4.847 | 3.636 a 6.107 |
 
 **Límites que la página debe explicar**
 - Los alquileres no miden lo mismo. El de Estados Unidos es de cualquier tamaño y puede exagerar el de una persona sola; Canadá es de un dormitorio también para la pareja.
@@ -219,6 +224,7 @@ Persona sola con S/ 3.746 netos (S/ 4.500 brutos con ONP) en Jesús María. Gast
 - Los precios por rubro son nacionales: no distinguen Miami de Nueva York.
 - El seguro médico de Estados Unidos puede superar mucho lo que refleja el rubro de salud.
 - No incluye agua, luz ni gas.
+- La escala de la OCDE cuenta el ahorro de compartir vivienda, pero aquí se aplica a gastos sin vivienda: los gastos de partida pueden desviarse.
 
 ## 7. Cómo mostrar la incertidumbre
 
@@ -227,7 +233,7 @@ Persona sola con S/ 3.746 netos (S/ 4.500 brutos con ONP) en Jesús María. Gast
   - **Alta:** oficial, de la ciudad y con menos de 12 meses.
   - **Media:** oficial pero nacional, o de entre 12 y 24 meses.
   - **Baja:** precio de anuncio, fuente privada o más antiguo.
-- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «muy parecido».
+- Si la diferencia entre ciudades cabe dentro del margen, el veredicto es «muy parecido». Si la oferta no cubre los gastos estimados, siempre es «no cubre tus gastos».
 - El alquiler siempre se puede reemplazar por uno propio. Es el dato que más cambia el resultado.
 
 ## 8. Estructura de datos

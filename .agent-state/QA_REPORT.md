@@ -10,3 +10,7 @@ Fase 0, revisión independiente con un subagente que no edita (2026-12-26).
 Las observaciones de la segunda se corrigieron después, con pruebas; esa última corrección no pasó por una tercera revisión.
 
 **Abierto:** permisos de Zillow e INEI (`docs/LICENCIAS.md`) y prueba de la tarea mensual en GitHub.
+
+Fase 1, revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 5 MEDIOS y 2 BAJOS. Recalculó aparte los ejemplos y coincidieron.
+
+Se corrigieron todos, con pruebas, salvo el tope asegurable trimestral y la escala de la OCDE, que quedan documentados. Se simularon 14 errores en una copia temporal y las pruebas los detectan todos. Estas correcciones no pasaron por una segunda revisión.
