@@ -5,14 +5,17 @@ import { FUENTES } from '../datos/catalogo.ts'
 import { METROS } from '../motor/costo.ts'
 import { CampoImporte, Opciones } from './Campos.tsx'
 import { Formulario } from './Formulario.tsx'
-import { Mes, TablaGastos } from './Mes.tsx'
+import { Gastos } from './Gastos.tsx'
 import {
-  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Falta, type MonedaVista, type Vista,
+  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Falta, type Lado, type Modo, type MonedaVista, type Vista,
 } from './modelo.ts'
 import { CalculadoraNeto } from './Neto.tsx'
-import { aprox, fechaEnLima, fechaLarga, mesYAnio, redondo, simbolo } from './numeros.ts'
+import { aprox, dinero, fechaEnLima, fechaLarga, mesYAnio, redondo, simbolo } from './numeros.ts'
 
 const MONEDAS: readonly (readonly [MonedaVista, string])[] = [['PEN', 'S/'], ['USD', 'US$'], ['EUR', '€']]
+const MODOS: readonly (readonly [Modo, string])[] = [
+  ['explorar', 'Explorar ciudades'], ['oferta', 'Tengo una oferta'], ['divisa', 'Cobro en US$ o €'],
+]
 const miles = (n: number | null) => (n === null ? undefined : Math.round(n).toLocaleString('en-US'))
 const Rango = ({ i, m }: { i: { min: number; max: number }; m: string }) => (
   <>entre <span className="num">{aprox(i.min, m)}</span> y <span className="num">{aprox(i.max, m)}</span></>
@@ -27,7 +30,7 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
       neto: 'Escribe tu sueldo', netoDivisa: 'Escribe tu sueldo', rentaAqui: 'Escribe tu alquiler de hoy', rentaAlla: `Escribe el alquiler en ${destino}`, gastos: 'No queda ningún gasto que cubrir',
     }
     titulo = v.falta ? FALTA[v.falta] : 'Revisa lo que está marcado'
-    texto = v.falta === 'gastos' ? `Con el alquiler de ${destino} y los demás gastos en cero no hay nada que comparar. Cambia alguno en «Pon tus números».`
+    texto = v.falta === 'gastos' ? `Con el alquiler de ${destino} y los demás gastos en cero no hay nada que comparar. Cambia alguno en «Ajusta el cálculo».`
       : v.falta?.startsWith('renta')
       ? 'Es el gasto que más cambia el resultado y no tenemos un dato reciente de ese lugar. Con ese dato calculamos lo demás.'
       : 'En cuanto esté, verás aquí el resultado.'
@@ -68,10 +71,30 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
     )
   }
   return (
-    <div className="my-6 grid grid-cols-1 items-end gap-x-12 gap-y-4 md:my-8 md:grid-cols-[1.15fr_1fr]">
+    <div>
       <Anuncio texto={titulo} />
-      <h1 ref={titular} tabIndex={-1} className="scroll-mt-6 text-[clamp(44px,6.4vw,84px)] leading-[.92] tracking-[-.01em] text-rojo">{titulo}</h1>
-      <p className="max-w-[52ch] text-xl">{texto}</p>
+      <h1 ref={titular} tabIndex={-1} className="scroll-mt-10 text-[clamp(28px,3.4vw,42px)] outline-none">{titulo}</h1>
+      <p className="mt-3 max-w-[65ch] text-lg">{texto}</p>
+    </div>
+  )
+}
+
+/** Lo que queda (o falta) cada mes, con su rango. */
+function Queda({ lado, moneda, rotulo }: { lado: Lado; moneda: string; rotulo: string }) {
+  const { queda, neto, netoLocal: local, alquiler } = lado
+  return (
+    <div className="min-w-0">
+      <dt>{queda.valor < 0 ? 'Faltan' : 'Te queda'} en {lado.nombre}</dt>
+      <dd>
+        <strong className="num block text-[26px] leading-tight">{aprox(Math.abs(queda.valor), moneda)}</strong>
+        <span className="mt-1 block text-[15px]">
+          {queda.max - queda.min > 1 && (queda.min < 0
+            ? <>El mes cerraría entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>
+            : <>Entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>)}
+          {rotulo}: <span className="num">{aprox(neto, moneda)}</span>{local.moneda !== moneda && <span className="num"> ({aprox(local.valor, local.moneda)})</span>}.{' '}
+          {alquiler.margen === null ? <>Con tu alquiler de <span className="num">{dinero(alquiler.valor, moneda)}</span>.</> : <>Alquiler estimado, ±{Math.round(alquiler.margen * 100)}&nbsp;%.</>}
+        </span>
+      </dd>
     </div>
   )
 }
@@ -121,68 +144,92 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
   const visibles = new Set([!pideAqui && e.origen, !divisa && !pideAlla && e.destino, ...ciudades.map((c) => c.id)])
   const fuentes = [...new Map(datos.alquileres.filter((a) => visibles.has(a.id)).map((a) => [a.fuente + a.fechaDato, a])).values()]
 
+  const lados = v.tipo === 'comparacion' ? [v.aqui, v.alla] : v.tipo === 'divisa' ? [v.aqui] : []
+
   return (
-    <div className="mx-auto max-w-310 px-4 sm:px-8">
-      <header className="flex items-center justify-between py-4">
-        <p className="font-titular text-[34px] leading-none font-black text-rojo">me-mudo</p>
-        {!divisa && (
-          <Opciones nombre="moneda" leyenda="Moneda en la que se muestran los importes" opciones={MONEDAS} valor={e.moneda} alCambiar={(moneda) => cambiar({ moneda })}
-            opcion="min-w-12 bg-hoja px-3 outline-tinta" activa="bg-tinta! text-hoja" />
-        )}
+    <>
+      <header className="border-b border-linea">
+        <div className="mx-auto flex min-h-16 max-w-290 items-center justify-between px-4 sm:px-8">
+          <p className="text-xl font-bold tracking-tight text-verde">me-mudo</p>
+          {!divisa && (
+            <Opciones nombre="moneda" leyenda="Moneda en la que se muestran los importes" opciones={MONEDAS} valor={e.moneda} alCambiar={(moneda) => cambiar({ moneda })}
+              opcion="min-w-12 rounded-[10px] px-3 hover:bg-suave" activa="bg-verde! text-papel" />
+          )}
+        </div>
       </header>
-      <main>
-        <Formulario {...{ e, datos, errores: v.errores, cambiar, destino, pideAqui, pideAlla, vencidas }} />
-        <Respuesta v={v} e={e} destino={destino.nombre} titular={titular} />
+      <main className="mx-auto max-w-290 px-4 pb-14 sm:px-8">
+        <Opciones
+          nombre="modo" leyenda="¿Qué quieres saber?" opciones={MODOS} valor={e.modo} alCambiar={(modo) => cambiar({ modo })}
+          className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="border-b-3 border-transparent px-1 py-2.5 text-tenue hover:text-verde" activa="border-verde! text-tinta!"
+        />
+        <div className="grid grid-cols-1 gap-x-16 gap-y-9 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[auto_1fr] lg:grid-cols-[320px_minmax(0,1fr)]">
+          <Formulario {...{ e, datos, errores: v.errores, cambiar, destino, pideAqui, pideAlla, vencidas }} />
 
-        {v.tipo === 'comparacion' && (
-          <>
-            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-7">
-              <Mes lado={v.aqui} moneda={vista} rotulo="Sueldo de hoy" />
-              <Mes lado={v.alla} moneda={vista} rotulo={v.veredicto === null ? 'Sueldo necesario' : 'Oferta'} />
+          <div className="space-y-9 md:row-span-2">
+            <div className="rounded-2xl bg-suave px-5 py-6 sm:px-8 sm:py-7.5">
+              <Respuesta v={v} e={e} destino={destino.nombre} titular={titular} />
+              {lados.length > 0 && (
+                <dl className={`mt-6 grid gap-x-8 gap-y-5 border-t border-verde/30 pt-5 ${lados.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                  <Queda lado={lados[0]!} moneda={vista} rotulo={!divisa ? 'Sueldo de hoy' : e.alquilerEnDivisa ? 'Tu sueldo equivale a' : 'Recibes en soles'} />
+                  {v.tipo === 'comparacion' && <Queda lado={v.alla} moneda={vista} rotulo={v.veredicto === null ? 'Sueldo necesario' : 'Oferta'} />}
+                </dl>
+              )}
+              {v.tipo === 'comparacion' && v.alla.queda.valor >= 0 && v.alla.queda.valor < v.aqui.queda.valor && (v.veredicto === null || v.veredicto === 'mejor' || v.veredicto === 'parecido') && (
+                <p className="mt-4">Te queda menos dinero, pero en {v.alla.nombre} compra al menos lo mismo que hoy.</p>
+              )}
             </div>
-            {v.veredicto !== 'no-cubre' && v.veredicto !== 'peor' && v.veredicto !== 'quiza-peor' && !v.hoyFalta && v.alla.libres.valor < v.aqui.libres.valor - 0.5 && (
-              <p className="mt-4 max-w-[75ch]">Que queden menos días no significa vivir peor: contamos si pagas los mismos gastos y si lo que sobra compra al menos lo mismo que hoy.</p>
-            )}
-            <TablaGastos lados={[v.aqui, v.alla]} moneda={vista} />
-          </>
-        )}
 
-        {v.tipo === 'divisa' && (
-          <>
-          <div className="grid grid-cols-1 items-start gap-x-7 md:grid-cols-2">
-            <Mes lado={v.aqui} moneda="PEN" rotulo={e.alquilerEnDivisa ? 'Tu sueldo equivale a' : 'Recibes en soles'} />
-            <div className="max-md:mt-7">
-              <table className="w-full border-collapse bg-hoja">
-                <caption className="bg-cielo pb-3 text-left font-titular text-[32px] leading-none font-black">Si cambia {e.monedaCobro === 'USD' ? 'el dólar' : 'el euro'}</caption>
-                <thead><tr className="text-right"><th scope="col" className="px-3 py-2.5 text-left">Variación</th><th scope="col" className="px-3">Valdría</th><th scope="col" className="px-3">Te quedaría</th></tr></thead>
+            {v.tipo === 'divisa' && (
+              <table className="w-full border-collapse">
+                <caption className="mb-2 text-left text-[22px] font-bold tracking-tight">Si cambia {e.monedaCobro === 'USD' ? 'el dólar' : 'el euro'}</caption>
+                <thead><tr className="text-right"><th scope="col" className="px-2 py-2.5 text-left">Variación</th><th scope="col" className="px-2">Valdría</th><th scope="col" className="px-2">Te quedaría</th></tr></thead>
                 <tbody>
                   {v.escenarios.map((s) => (
-                    <tr key={s.variacion} className={`border-t-[1.5px] border-tinta/25 text-right ${s.variacion === 0 ? 'bg-amarillo font-bold' : ''}`}>
-                      <th scope="row" className="px-3 py-2.5 text-left">{s.variacion === 0 ? 'Hoy' : `${s.variacion < 0 ? 'Baja' : 'Sube'} ${Math.abs(s.variacion * 100).toFixed(0)}\u00a0%`}</th>
-                      <td className="num px-3">S/&nbsp;{s.cambio.toFixed(2)}</td>
-                      <td className="num px-3">{aprox(s.queda.valor, 'PEN')}</td>
+                    <tr key={s.variacion} className={`border-t border-linea text-right ${s.variacion === 0 ? 'bg-suave font-semibold' : ''}`}>
+                      <th scope="row" className="px-2 py-2.5 text-left font-semibold">{s.variacion === 0 ? 'Hoy' : `${s.variacion < 0 ? 'Baja' : 'Sube'} ${Math.abs(s.variacion * 100).toFixed(0)}\u00a0%`}</th>
+                      <td className="num px-2">S/&nbsp;{s.cambio.toFixed(2)}</td>
+                      <td className="num px-2">{aprox(s.queda.valor, 'PEN')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            )}
+
+            {lados.length > 0 && <Gastos lados={lados} moneda={vista} />}
           </div>
-          <TablaGastos lados={[v.aqui]} moneda="PEN" />
-          </>
-        )}
+
+          <section>
+            <h2>Ajusta el cálculo</h2>
+            <p className="mt-1.5 mb-4 text-tenue">El alquiler es lo que más cambia el resultado. Si dejas algo vacío, seguirá estimado.</p>
+            <div className="space-y-4">
+              {!pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={v.errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} sugerencia={miles(sugeridoAqui)} />}
+              {!divisa && !pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={v.errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} sugerencia={miles(sugeridoAlla)} />}
+            </div>
+            <Plegable titulo="Cambiar mis otros gastos" abierto={GRUPOS.some((g) => v.errores[g.id])}>
+              <p className="mb-4 text-tenue">Partimos del gasto promedio en Lima según el INEI, adaptado a {e.perfil === 'pareja' ? 'una pareja' : 'una persona que vive sola'} y sin educación.</p>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                {GRUPOS.map((g) => (
+                  <CampoImporte key={g.id} id={g.id} rotulo={g.nombre} unidad="S/" valor={e.gastos[g.id]} error={v.errores[g.id]} sugerencia={miles(estimados[g.id])}
+                    alCambiar={(t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } })} />
+                ))}
+              </div>
+            </Plegable>
+            {!divisa && <Plegable titulo="Solo sé mi sueldo bruto"><CalculadoraNeto hoy={hoy} alUsar={(neto) => cambiar({ neto })} /></Plegable>}
+          </section>
+        </div>
 
         {ciudades.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-[32px]">Lo que necesitarías en cada ciudad</h2>
-            <p className="mt-1.5 mb-3">Sueldo neto al mes para vivir igual que hoy, de menor a mayor. Elige una para ver el detalle.</p>
-            <ul className="bg-hoja">
+          <section className="mt-12">
+            <h2>Lo que necesitarías en cada ciudad</h2>
+            <p className="mt-1.5 mb-4 text-tenue">Sueldo neto al mes para vivir igual que hoy. Elige una para ver el detalle.</p>
+            <ul className="border-b border-linea">
               {ciudades.map((c) => (
-                <li key={c.id} className="border-t-[1.5px] border-tinta/25 first:border-0">
+                <li key={c.id} className="border-t border-linea">
                   <button type="button" aria-pressed={c.id === e.destino} onClick={() => elegir(c.id)}
-                    className={`grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-6 px-3 py-2.5 text-left hover:bg-amarillo sm:grid-cols-[1fr_auto_250px] sm:px-4.5 ${c.id === e.destino ? 'bg-tinta text-hoja hover:bg-tinta' : ''}`}>
+                    className={`grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-6 px-3 py-2.5 text-left hover:bg-suave sm:grid-cols-[1fr_auto_250px] ${c.id === e.destino ? 'bg-suave text-verde' : ''}`}>
                     <strong>{c.nombre}</strong>
                     <strong className="num">{aprox(c.igual.valor, vista)}</strong>
-                    <span className="col-span-2 text-[15px] sm:col-span-1 sm:text-right"><Rango i={c.igual} m={vista} /></span>
+                    <span className="col-span-2 text-[15px] text-tenue sm:col-span-1 sm:text-right"><Rango i={c.igual} m={vista} /></span>
                   </button>
                 </li>
               ))}
@@ -190,28 +237,9 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
           </section>
         )}
 
-        <section className="claro mt-10">
-          <h2 className="text-[32px]">Pon tus números</h2>
-          <p className="mt-1.5 mb-4 max-w-[70ch]">Partimos del gasto promedio en Lima según el INEI, adaptado a {e.perfil === 'pareja' ? 'una pareja' : 'una persona que vive sola'} y sin educación. Si algo no se parece a tu vida, corrígelo; lo que dejes vacío seguirá estimado.</p>
-          <div className="grid grid-cols-2 items-end gap-x-4 gap-y-4 md:grid-cols-4">
-            {!pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={v.errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} sugerencia={miles(sugeridoAqui)} />}
-            {!divisa && !pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={v.errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} sugerencia={miles(sugeridoAlla)} />}
-            {GRUPOS.map((g) => (
-              <CampoImporte key={g.id} id={g.id} rotulo={`${g.nombre} hoy`} unidad="S/" valor={e.gastos[g.id]} error={v.errores[g.id]} sugerencia={miles(estimados[g.id])}
-                alCambiar={(t) => cambiar({ gastos: { ...e.gastos, [g.id]: t } })} />
-            ))}
-          </div>
-          {!divisa && (
-            <details className="mt-6 bg-hoja px-4 py-3">
-              <summary className="min-h-8 font-bold">Solo sé mi sueldo bruto</summary>
-              <div className="pt-3 pb-1 [&_.control]:border-2 [&_.control]:border-tinta"><CalculadoraNeto hoy={hoy} alUsar={(neto) => cambiar({ neto })} /></div>
-            </details>
-          )}
-        </section>
-
-        <section className="mt-10 grid gap-x-12 gap-y-6 pb-4 md:grid-cols-2">
+        <section className="mt-12 grid gap-x-16 gap-y-8 text-tenue md:grid-cols-2 [&_h2]:text-tinta">
           <div>
-            <h2 className="mb-2 text-[32px]">Lo que debes tener en cuenta</h2>
+            <h2 className="mb-3">Lo que debes tener en cuenta</h2>
             <ul className="list-disc space-y-2 pl-5">
               <li>No incluye agua, luz ni gas, tampoco visados, vuelos ni la mudanza.</li>
               <li>Son estimaciones: por eso damos rangos. El alquiler es lo que más puede variar.</li>
@@ -224,7 +252,7 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
             </ul>
           </div>
           <div>
-            <h2 className="mb-2 text-[32px]">De dónde salen los números</h2>
+            <h2 className="mb-3">De dónde salen los números</h2>
             <p>1 US$ = S/&nbsp;{(1 / USD!.valor).toFixed(2)}, al {fechaDe(USD!.fechaDato)}, y 1 € = S/&nbsp;{(1 / EUR!.valor).toFixed(2)}, al {fechaDe(EUR!.fechaDato)}.</p>
             <ul className="mt-2 space-y-1.5 text-[15px]">
               {fuentes.map((a) => <li key={a.id}><Fuente f={a.fuente} fecha={mesYAnio(a.fechaDato)} />.</li>)}
@@ -235,10 +263,25 @@ export function Comparador({ datos, hoyInicial }: { datos: Datos; hoyInicial: st
           </div>
         </section>
       </main>
-      <footer className="mt-6 border-t-2 border-tinta py-5">
-        <p>me-mudo hace cuentas; no recomienda mudarse ni sustituye a un asesor.</p>
+      <footer className="border-t border-linea">
+        <p className="mx-auto max-w-290 px-4 py-6 text-tenue sm:px-8">me-mudo hace cuentas; no recomienda mudarse ni sustituye a un asesor.</p>
       </footer>
-    </div>
+    </>
+  )
+}
+
+function Plegable({ titulo, abierto, children }: { titulo: string; abierto?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  // Se abre si dentro hay un error; cerrarlo queda en manos de la persona.
+  useEffect(() => { if (abierto && ref.current) ref.current.open = true }, [abierto])
+  return (
+    <details ref={ref} className="group mt-4 border-t border-linea pt-2">
+      <summary className="flex min-h-11 items-center justify-between gap-3 font-semibold hover:text-verde [&::-webkit-details-marker]:hidden">
+        {titulo}
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0 transition-[rotate] group-open:rotate-180"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </summary>
+      <div className="pt-2 pb-3">{children}</div>
+    </details>
   )
 }
 

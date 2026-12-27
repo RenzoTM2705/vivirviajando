@@ -19,8 +19,8 @@ export function CalculadoraNeto({ hoy, alUsar }: { hoy: string; alUsar: (neto: s
   const p: Pension = pension === 'onp' ? { tipo: 'onp' } : { tipo: 'afp', comisionSueldo: COMISIONES_AFP[pension as keyof typeof COMISIONES_AFP] ?? 0 }
   const r = n && !error ? sueldoNetoPeru(n, p, hoy) : null
   return (
-    <div className="claro">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div>
+      <div className="grid gap-4">
         <CampoImporte id="bruto" rotulo="Sueldo bruto al mes" unidad="S/" valor={bruto} error={error} alCambiar={(v) => { setBruto(v); setUsado(false) }} />
         <Selector id="pension" rotulo="Pensión" valor={pension} alCambiar={(v) => { setPension(v); setUsado(false) }}>
           <option value="onp">ONP</option>
@@ -31,13 +31,13 @@ export function CalculadoraNeto({ hoy, alUsar }: { hoy: string; alUsar: (neto: s
       {r && (
         <div className="mt-4" aria-live="polite">
           <p>Un mes normal: <strong className="num">{dinero(r.netoMensual, 'PEN')}</strong>. Repartiendo las gratificaciones en el año: <strong className="num">{dinero(r.netoPromedio, 'PEN')}</strong>.</p>
-          <button type="button" onClick={() => { alUsar(Math.round(r.netoPromedio).toLocaleString('en-US')); setUsado(true) }} className="mt-3 min-h-11 bg-tinta px-4 py-2 font-bold text-hoja">
+          <button type="button" onClick={() => { alUsar(Math.round(r.netoPromedio).toLocaleString('en-US')); setUsado(true) }} className="boton mt-3">
             Usar {dinero(r.netoPromedio, 'PEN')} como sueldo neto
           </button>
-          {usado && <p className="mt-2 font-bold">Listo: ya está en tu sueldo.</p>}
+          {usado && <p className="mt-2 font-semibold">Listo: ya está en tu sueldo.</p>}
         </div>
       )}
-      <p className="mt-3 text-[15px]">Para planilla del régimen general en {anio}, con EsSalud y 12 meses trabajados. No incluye la CTS.</p>
+      <p className="mt-3 text-[15px] text-tenue">Para planilla del régimen general en {anio}, con EsSalud y 12 meses trabajados. No incluye la CTS.</p>
     </div>
   )
 }

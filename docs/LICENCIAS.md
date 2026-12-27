@@ -25,4 +25,4 @@ Revisado el 2026-12-26. El texto que debe mostrar la página está en `src/datos
 
 ## Letras
 
-Sofia Sans y Sofia Sans Extra Condensed, de Google Fonts, con SIL Open Font License 1.1 (permite alojarlas y usarlas en la web). Archivos en `src/app/letras/`.
+Onest, de Google Fonts, con SIL Open Font License 1.1 (permite alojarla y usarla en la web). Archivo en `src/app/letras/`.

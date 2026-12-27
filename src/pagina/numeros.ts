@@ -29,13 +29,6 @@ export const dinero = (n: number, moneda: string) =>
   `${Math.round(n) < 0 ? '−' : ''}${simbolo(moneda)}\u00a0${miles.format(Math.abs(n))}`
 export const aprox = (n: number, moneda: string) => dinero(redondo(n), moneda)
 
-export function textoDias(dias: number): string {
-  const x = dias < 9.5 ? Math.round(dias * 2) / 2 : Math.round(dias)
-  if (x === 0) return dias > 0 ? 'menos de medio día' : 'nada'
-  if (x === 0.5) return 'medio día'
-  return `${Math.floor(x)}${x % 1 ? '½' : ''} ${x === 1 ? 'día' : 'días'}`
-}
-
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
 export const mesYAnio = (fecha: string) => `${MESES[Number(fecha.slice(5, 7)) - 1]} de ${fecha.slice(0, 4)}`
 export const fechaLarga = (fecha: string) => `${Number(fecha.slice(8, 10))} de ${mesYAnio(fecha)}`

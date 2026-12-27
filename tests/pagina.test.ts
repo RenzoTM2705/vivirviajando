@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
-import { almanaque, calcular, cambiar, explorar, gastosEstimados, INICIAL, type Datos, type Estado, type Tramo } from '../src/pagina/modelo.ts'
-import { aprox, dinero, leerNumero, redondo, textoDias } from '../src/pagina/numeros.ts'
+import { calcular, cambiar, explorar, gastosEstimados, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
 const d: Datos = {
@@ -30,9 +30,6 @@ describe('números', () => {
     expect(aprox(1038625, 'COP')).toBe('COP\u00a01,040,000')
     expect([redondo(1234), redondo(4567), redondo(-6080), redondo(52_340)]).toEqual([1230, 4550, -6100, 52_300])
   })
-  it('escribe los días', () => {
-    expect([12.4, 3.6, 1, 0.4, 0.1, 0, 9.6].map(textoDias)).toEqual(['12 días', '3½ días', '1 día', 'medio día', 'menos de medio día', 'nada', '10 días'])
-  })
 })
 
 describe('comparación', () => {
@@ -42,17 +39,17 @@ describe('comparación', () => {
     expect(v.alla.neto).toBeCloseTo(v.igual.valor)
     expect(v.mayorCambio.id).toBe('alquiler')
   })
-  it('los días de gasto y los libres suman 30', () => {
+  it('los gastos y lo que queda suman el sueldo', () => {
     for (const l of [comparacion({}).aqui, comparacion({ modo: 'oferta', oferta: '2500', destino: 'miami' }).alla]) {
-      expect(l.dias + l.libres.valor).toBeCloseTo(30)
-      expect(l.libres.min).toBeLessThan(l.libres.max)
+      expect(l.total + l.queda.valor).toBeCloseTo(l.neto)
+      expect(l.queda.min).toBeLessThan(l.queda.max)
     }
   })
   it('el veredicto no depende de la moneda en que se muestra', () => {
     for (const oferta of ['1200', '2050', '4000']) {
       const v = (['PEN', 'USD', 'EUR'] as const).map((moneda) => comparacion({ modo: 'oferta', oferta, moneda }))
       expect(new Set(v.map((x) => x.veredicto)).size).toBe(1)
-      expect(new Set(v.map((x) => x.alla.dias.toFixed(6))).size).toBe(1)
+      expect(new Set(v.map((x) => (x.alla.total / x.alla.neto).toFixed(6))).size).toBe(1)
     }
   })
   it('las pagas extra se reparten en el año', () => {
@@ -148,22 +145,6 @@ describe('cobro en divisa', () => {
     expect(con({ modo: 'divisa', comision: '50' }).errores.comision).toMatch(/20/)
     expect(con({ modo: 'divisa', comision: '1.625' }).tipo).toBe('divisa')
     expect(con({ modo: 'divisa', neto: '' }).tipo).toBe('divisa')
-  })
-})
-
-describe('almanaque', () => {
-  const t = (dias: number, id: Tramo['id'] = 'alquiler'): Tramo => ({ id, nombre: id, valor: 1, dias })
-  it('reparte los días en orden y parte los compartidos', () => {
-    const c = almanaque([t(1.5), t(1, 'comida')])
-    expect(c).toHaveLength(30)
-    expect(c[0]!.partes).toEqual([{ id: 'alquiler', de: 0, a: 1 }])
-    expect(c[1]!.partes).toEqual([{ id: 'alquiler', de: 0, a: 0.5 }, { id: 'comida', de: 0.5, a: 1 }])
-    expect(c[2]!.partes).toEqual([{ id: 'comida', de: 0, a: 0.5 }])
-    expect(c[3]!.partes).toEqual([])
-  })
-  it('si no alcanza, sigue tras el día 30 con un máximo', () => {
-    expect(almanaque([t(40)]).filter((c) => c.extra)).toHaveLength(10)
-    expect(almanaque([t(400)])).toHaveLength(63)
   })
 })
 

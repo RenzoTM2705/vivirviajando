@@ -1,6 +1,6 @@
-import type { Datos, Errores, Estado, Modo } from './modelo.ts'
+import type { Datos, Errores, Estado } from './modelo.ts'
 import { NETO_EJEMPLO } from './modelo.ts'
-import { CampoImporte, Opciones, Selector } from './Campos.tsx'
+import { CampoImporte, Selector } from './Campos.tsx'
 import { simbolo } from './numeros.ts'
 
 type Props = {
@@ -15,9 +15,6 @@ type Props = {
   vencidas: Set<string>
 }
 
-const MODOS: readonly (readonly [Modo, string])[] = [
-  ['explorar', 'Quiero explorar'], ['oferta', 'Tengo una oferta'], ['divisa', 'Cobro en dólares o euros'],
-]
 /** Solo los países cuya calculadora oficial comprobamos. */
 const IMPUESTOS: Record<string, readonly [string, string]> = {
   ESP: ['Agencia Tributaria', 'https://sede.agenciatributaria.gob.es/Sede/Retenciones.shtml'],
@@ -33,14 +30,10 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
   const paises = datos.paises.filter((p) => p.codigo !== 'PER').sort(porNombre)
   const oficial = IMPUESTOS[destino.pais]
   const divisa = e.modo === 'divisa'
-  const campo = 'min-w-0 col-span-2 md:col-span-1'
+  const campo = 'col-span-2 min-w-0'
   return (
-    <form onSubmit={(ev) => ev.preventDefault()} className="-mx-4 bg-tinta text-hoja sm:mx-0" aria-label="Tu situación">
-      <Opciones
-        nombre="modo" leyenda="¿Qué quieres saber?" opciones={MODOS} valor={e.modo} alCambiar={(modo) => cambiar({ modo })}
-        className="*:flex-1" opcion="bg-hoja px-2 py-2.5 text-tinta border-b-2 border-tinta outline-amarillo sm:px-4" activa="bg-tinta! text-hoja!"
-      />
-      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3.5 px-4 pt-4 pb-5 sm:px-5.5 md:grid-cols-4">
+    <form onSubmit={(ev) => ev.preventDefault()} aria-label="Tu situación">
+      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4">
         <Selector id="origen" rotulo="Vives en" valor={e.origen} alCambiar={(origen) => cambiar({ origen })} className="min-w-0">
           <optgroup label="Lima">{distritos.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</optgroup>
           <option value="otro">Otro lugar de Perú</option>
@@ -58,8 +51,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             <CampoImporte id="netoDivisa" rotulo="Neto al mes" unidad={simbolo(e.monedaCobro)} valor={e.netoDivisa} error={errores.netoDivisa} alCambiar={(netoDivisa) => cambiar({ netoDivisa })} className="min-w-0" />
             <CampoImporte id="comision" rotulo="Lo que pierdes al cambiar" unidad="%" valor={e.comision} error={errores.comision} alCambiar={(comision) => cambiar({ comision })}
               ayuda="Comisión y diferencia con el cambio oficial. El 2 % es un ejemplo." className={campo} />
-            <label className={`${campo} flex min-h-12 items-center gap-3 md:col-span-2 md:mt-6`}>
-              <input type="checkbox" checked={e.alquilerEnDivisa} onChange={(ev) => cambiar({ alquilerEnDivisa: ev.target.checked })} className="size-6 shrink-0 accent-amarillo outline-amarillo" />
+            <label className={`${campo} flex min-h-11 items-center gap-3`}>
+              <input type="checkbox" checked={e.alquilerEnDivisa} onChange={(ev) => cambiar({ alquilerEnDivisa: ev.target.checked })} className="size-5 shrink-0" />
               Pago el alquiler en {e.monedaCobro === 'USD' ? 'dólares' : 'euros'}
             </label>
           </>
@@ -76,7 +69,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             {e.modo === 'oferta' && (
               <>
                 <CampoImporte id="oferta" rotulo="Oferta neta al mes" unidad={simbolo(destino.moneda)} valor={e.oferta} error={errores.oferta} alCambiar={(oferta) => cambiar({ oferta })}
-                  ayuda={<>Después de impuestos.{oficial && <> Para calcularlos, la web oficial: <a href={oficial[1]} target="_blank" rel="noreferrer" className="outline-amarillo">{oficial[0]}<span className="sr-only"> (se abre en otra pestaña)</span></a>.</>}</>} className={`${campo} md:col-span-2`} />
+                  ayuda={<>Después de impuestos.{oficial && <> Para calcularlos, la web oficial: <a href={oficial[1]} target="_blank" rel="noreferrer">{oficial[0]}<span className="sr-only"> (se abre en otra pestaña)</span></a>.</>}</>} className={`${campo}`} />
                 <Selector id="pagas" rotulo="Pagas al año" valor={e.pagas} alCambiar={(v) => cambiar({ pagas: v as Estado['pagas'] })} className={campo}>
                   <option value="12">12</option><option value="13">13</option><option value="14">14</option>
                 </Selector>
@@ -84,8 +77,8 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar. Pon 0 si no pagas." className={`${campo} md:col-span-2`} />}
-        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo} md:col-span-2`} />}
+        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar. Pon 0 si no pagas." className={`${campo}`} />}
+        {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo}`} />}
       </div>
     </form>
   )
