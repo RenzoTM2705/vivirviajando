@@ -9,7 +9,7 @@ import { leerEnlace } from './enlaces.ts'
 import { atribucion, Fuente } from './Fuente.tsx'
 import { Gastos } from './Gastos.tsx'
 import {
-  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
+  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista, textoNeto,
 } from './modelo.ts'
 import { CAJA, Cabecera } from './Marco.tsx'
 import { useTransicion } from './movimiento.ts'
@@ -72,7 +72,7 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
 
 /** Lo que queda (o falta) cada mes, con su rango. */
 function Queda({ lado, moneda, rotulo }: { lado: Lado; moneda: string; rotulo: string }) {
-  const { queda, neto, netoLocal: local, alquiler } = lado
+  const { queda, netoLocal: local, alquiler } = lado
   return (
     <div className="min-w-0">
       <dt>{queda.valor < 0 ? 'Faltan' : 'Te queda'} en {lado.nombre}</dt>
@@ -82,7 +82,7 @@ function Queda({ lado, moneda, rotulo }: { lado: Lado; moneda: string; rotulo: s
           {queda.max - queda.min > 1 && (queda.min < 0
             ? <>El mes cerraría entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>
             : <>Entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>)}
-          {rotulo}: <span className="num">{aprox(neto, moneda)}</span>{local.moneda !== moneda && <span className="num"> ({aprox(local.valor, local.moneda)})</span>}.{' '}
+          {rotulo}: <span className="num">{textoNeto(lado, moneda)}</span>{local.moneda !== moneda && <span className="num"> ({textoNeto(lado, local.moneda)})</span>}.{' '}
           {alquiler.margen === null ? <>Con tu alquiler de <span className="num">{dinero(alquiler.valor, moneda)}</span>.</> : <>Alquiler estimado, ±{Math.round(alquiler.margen * 100)}&nbsp;%.</>}
         </span>
       </dd>
@@ -277,7 +277,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <h2 className="mb-3">Lo que debes tener en cuenta</h2>
             <ul className="list-disc space-y-2 pl-5">
               <li>No incluye agua, luz ni gas, tampoco visados, vuelos ni la mudanza.</li>
-              <li>Son estimaciones: por eso damos rangos. El alquiler es lo que más puede variar.</li>
+              <li>Son estimaciones: por eso damos rangos y redondeamos lo que calculamos. El alquiler es lo que más puede variar.</li>
               {aqui && !pideAqui && !e.rentaAqui.trim() && <li>El alquiler de {aqui.zona ?? aqui.ciudad} es para un departamento de {METROS[e.perfil]}&nbsp;m², deducido de los precios de venta.</li>}
               {!divisa && <li>Los precios de comida, transporte y demás son del país entero, no de la ciudad.</li>}
               {!divisa && alla && !pideAlla && !e.rentaAlla.trim() && alla.unidad === 'vivienda' && <li>El alquiler de {alla.ciudad} es: {alla.mide.charAt(0).toLowerCase() + alla.mide.slice(1)} ({mesYAnio(alla.fechaDato)}).</li>}
