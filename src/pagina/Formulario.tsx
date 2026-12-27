@@ -80,7 +80,7 @@ export function Formulario({ e, datos, errores, cambiar, destino, pideAqui, pide
             )}
           </>
         )}
-        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No hay un dato público de ese lugar: pon lo que pagas, o 0 si no pagas." className={`${campo} entra`} />}
+        {pideAqui && <CampoImporte id="rentaAqui" rotulo="Tu alquiler de hoy" unidad="S/" valor={e.rentaAqui} error={errores.rentaAqui} alCambiar={(rentaAqui) => cambiar({ rentaAqui })} ayuda="No tenemos un dato reciente de ese lugar: pon lo que pagas, o 0 si no pagas." className={`${campo} entra`} />}
         {pideAlla && <CampoImporte id="rentaAlla" rotulo={`Alquiler al mes en ${destino.nombre}`} unidad={simbolo(destino.moneda)} valor={e.rentaAlla} error={errores.rentaAlla} alCambiar={(rentaAlla) => cambiar({ rentaAlla })} ayuda="No tenemos un dato reciente de ese lugar. Búscalo en un portal de anuncios." className={`${campo} entra`} />}
       </div>
     </form>

@@ -300,3 +300,17 @@ test('con movimiento reducido nada se anima', async ({ page }) => {
   expect(activas).toBe(0)
   await expect(page.getByLabel('Comida')).toBeVisible()
 })
+
+test('al imprimir se ve también lo que no se ha desplazado', async ({ page }) => {
+  await page.goto('/lima-vs-miami')
+  const opaco = () => page.locator('.asoma').evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === '1'))
+  await page.emulateMedia({ media: 'print' })
+  expect(await opaco()).toBe(true)
+})
+
+test('no cita el alquiler estimado si se escribe el propio', async ({ page }) => {
+  const bcrp = page.getByRole('link', { name: /BCRP/ })
+  await expect(bcrp).toHaveCount(1)
+  await page.getByLabel('Tu alquiler de hoy').fill('1500')
+  await expect(bcrp).toHaveCount(0)
+})

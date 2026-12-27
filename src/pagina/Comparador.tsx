@@ -165,13 +165,16 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
   const vista = divisa ? 'PEN' : e.moneda
   const { USD, EUR } = datos.cambio.tasas
   const fechaDe = (f: string) => fechaLarga(f > hoy ? hoy : f)
+  // Con el alquiler escrito por la persona, el estimado no interviene y no se cita.
+  const usaAqui = !pideAqui && !e.rentaAqui.trim()
+  const usaAlla = !divisa && !pideAlla && !e.rentaAlla.trim()
   // Se cita cada fuente de alquiler cuyos datos se ven, también los de la lista de ciudades.
-  const visibles = new Set([!pideAqui && e.origen, !divisa && !pideAlla && e.destino, ...ciudades.map((c) => c.id)])
+  const visibles = new Set([usaAqui && e.origen, usaAlla && e.destino, ...ciudades.map((c) => c.id)])
   const fuentes = [...new Map(datos.alquileres.filter((a) => visibles.has(a.id)).map((a) => [a.fuente + a.fechaDato, a])).values()]
 
   // En la imagen solo salen los dos lugares comparados.
   const citas = [
-    ...fuentes.filter((a) => [aqui, !divisa && alla].some((x) => x && x.fuente === a.fuente && x.fechaDato === a.fechaDato)).map((a) => atribucion(a.fuente, mesYAnio(a.fechaDato))),
+    ...fuentes.filter((a) => [usaAqui && aqui, usaAlla && alla].some((x) => x && x.fuente === a.fuente && x.fechaDato === a.fechaDato)).map((a) => atribucion(a.fuente, mesYAnio(a.fechaDato))),
     atribucion('inei'), ...(divisa ? [] : [atribucion('bancoMundial')]), atribucion('frankfurter'),
   ]
   const lados = v.tipo === 'comparacion' ? [v.aqui, v.alla] : v.tipo === 'divisa' ? [v.aqui] : []
@@ -181,13 +184,13 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
       <Cabecera>
           {!divisa && (
             <Opciones nombre="moneda" leyenda="Moneda en la que se muestran los importes" opciones={MONEDAS} valor={e.moneda} alCambiar={(moneda) => cambiar({ moneda })}
-              opcion="min-w-12 rounded-[10px] px-3 transition-colors duration-200 hover:bg-suave" activa="bg-verde! text-papel" />
+              opcion="min-w-12 rounded-[10px] px-3 transition-colors duration-200 hover:bg-suave" activa="bg-verde! text-papel forced-colors:outline-2" />
           )}
       </Cabecera>
       <main className={`${CAJA} pb-14`}>
         <Opciones
           nombre="modo" leyenda="¿Qué quieres saber?" opciones={MODOS} valor={e.modo} alCambiar={(modo) => cambiar({ modo })}
-          className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="px-1 pt-2.5 pb-3 text-tenue transition-colors hover:text-verde after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:scale-x-0 after:bg-verde motion-safe:after:transition-transform motion-safe:after:duration-300" activa="text-tinta! after:scale-x-100"
+          className="my-5 border-b border-linea max-sm:*:flex-1 sm:my-7 sm:gap-7" opcion="px-1 pt-2.5 pb-3 text-tenue transition-colors hover:text-verde after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:scale-x-0 after:bg-verde motion-safe:after:transition-transform motion-safe:after:duration-300 forced-colors:after:bg-[Highlight]" activa="text-tinta! after:scale-x-100"
         />
         <div className="grid grid-cols-1 gap-x-16 gap-y-9 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[auto_1fr] lg:grid-cols-[320px_minmax(0,1fr)]">
           <Formulario {...{ e, datos, errores: v.errores, cambiar, destino, pideAqui, pideAlla, vencidas }} />
