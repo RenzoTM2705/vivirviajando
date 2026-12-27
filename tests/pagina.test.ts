@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
 import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
-import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, textoNeto, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
 import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
 import { DISTRITOS_SIN_ALQUILER } from '../src/pagina/lima.ts'
-import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
+import { dinero, leerNumero } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
 const d: Datos = {
@@ -27,12 +27,11 @@ describe('números', () => {
     ['1500,5', 1500.5], ['1,234,567', 1234567], [' 2 000 ', 2000], ['0', 0], ['0.5', 0.5], ['12.', 12], ['4500.123', 4500.123],
   ])('lee %s', (t, n) => expect(leerNumero(t)).toBe(n))
   it.each(['', 'abc', '-5', '1e5', '4,50,0', '1,2,3', '12.345.6', 'S/ 500', '1..2'])('rechaza «%s»', (t) => expect(leerNumero(t)).toBeNull())
-  it('formatea y redondea', () => {
+  it('formatea sin decimales y sin más redondeo', () => {
     expect(dinero(4500, 'PEN')).toBe('S/\u00a04,500')
     expect(dinero(-6080, 'USD')).toBe('−US$\u00a06,080')
     expect(dinero(-0.2, 'PEN')).toBe('S/\u00a00')
-    expect(aprox(1038625, 'COP')).toBe('COP\u00a01,040,000')
-    expect([redondo(1234), redondo(4567), redondo(-6080), redondo(52_340)]).toEqual([1230, 4550, -6100, 52_300])
+    expect(dinero(1038625.4, 'COP')).toBe('COP\u00a01,038,625')
   })
 })
 
@@ -241,13 +240,15 @@ describe('distritos de Lima sin dato de alquiler', () => {
   })
 })
 
-describe('importes escritos por la persona', () => {
-  it('su sueldo y su oferta se muestran sin redondear; las conversiones, redondeadas', () => {
-    expect(textoNeto(comparacion({ neto: '675' }).aqui, 'PEN')).toBe('S/\u00a0675')
-    const v = comparacion({ neto: '4,567', modo: 'oferta', oferta: '2,133', moneda: 'EUR' })
-    expect(textoNeto(v.aqui, 'PEN')).toBe('S/\u00a04,567')
-    expect(textoNeto(v.aqui, 'EUR')).toBe(aprox(v.aqui.neto, 'EUR'))
-    expect(textoNeto(v.alla, 'EUR')).toBe('€\u00a02,133')
-    expect(textoNeto(comparacion({ modo: 'oferta', oferta: '2,133', pagas: '14', moneda: 'EUR' }).alla, 'EUR')).toBe('€\u00a02,500')
+describe('cifras mostradas', () => {
+  it('lo mostrado cuadra: sueldo menos gastos es lo que queda, con 1 de diferencia como mucho', () => {
+    const n = (x: number) => Math.round(x)
+    for (const moneda of ['PEN', 'USD', 'EUR'] as const) {
+      for (const destino of ['barcelona', 'miami', 'toronto']) {
+        const v = comparacion({ neto: '675', moneda, destino })
+        for (const l of [v.aqui, v.alla]) expect(Math.abs(n(l.neto) - n(l.total) - n(l.queda.valor))).toBeLessThanOrEqual(1)
+      }
+    }
+    expect(comparacion({ neto: '675' }).aqui.neto).toBe(675)
   })
 })

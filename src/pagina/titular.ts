@@ -1,5 +1,5 @@
 import type { Estado, Falta, Vista } from './modelo.ts'
-import { aprox } from './numeros.ts'
+import { dinero } from './numeros.ts'
 
 /** La respuesta en una frase. */
 export function titularDe(v: Vista, e: Estado, destino: string): string {
@@ -11,7 +11,7 @@ export function titularDe(v: Vista, e: Estado, destino: string): string {
     return v.falta ? FALTA[v.falta] : 'Revisa lo que está marcado'
   }
   if (v.tipo === 'divisa') {
-    return v.aqui.queda.valor < 0 ? 'Ese sueldo no cubre tus gastos' : `Te quedarían ${aprox(v.aqui.queda.valor, 'PEN')} al mes`
+    return v.aqui.queda.valor < 0 ? 'Ese sueldo no cubre tus gastos' : `Te quedarían ${dinero(v.aqui.queda.valor, 'PEN')} al mes`
   }
   const donde = v.alla.nombre
   switch (v.veredicto) {
@@ -21,7 +21,7 @@ export function titularDe(v: Vista, e: Estado, destino: string): string {
     case 'parecido': return `Vivirías muy parecido en ${donde}`
     case 'peor': return `Vivirías peor en ${donde}`
     case 'no-cubre': return `Ese sueldo no cubre tus gastos en ${donde}`
-    case null: return `Necesitas ${aprox(v.igual.valor, e.moneda)} al mes en ${donde}`
+    case null: return `Necesitas ${dinero(v.igual.valor, e.moneda)} al mes en ${donde}`
   }
 }
 

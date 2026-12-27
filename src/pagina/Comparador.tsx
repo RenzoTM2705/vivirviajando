@@ -9,12 +9,12 @@ import { leerEnlace } from './enlaces.ts'
 import { atribucion, Fuente } from './Fuente.tsx'
 import { Gastos } from './Gastos.tsx'
 import {
-  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista, textoNeto,
+  alquilerEstimado, calcular, cambiar as aplicar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado, type Lado, type Modo, type MonedaVista, type Vista,
 } from './modelo.ts'
 import { CAJA, Cabecera } from './Marco.tsx'
 import { useTransicion } from './movimiento.ts'
 import { CalculadoraNeto } from './Neto.tsx'
-import { aprox, dinero, fechaEnLima, fechaLarga, mesYAnio, redondo, simbolo } from './numeros.ts'
+import { dinero, fechaEnLima, fechaLarga, mesYAnio, simbolo } from './numeros.ts'
 import { titularDe } from './titular.ts'
 
 const MONEDAS: readonly (readonly [MonedaVista, string])[] = [['PEN', 'S/'], ['USD', 'US$'], ['EUR', '€']]
@@ -23,7 +23,7 @@ const MODOS: readonly (readonly [Modo, string])[] = [
 ]
 const miles = (n: number | null) => (n === null ? undefined : Math.round(n).toLocaleString('en-US'))
 const Rango = ({ i, m }: { i: { min: number; max: number }; m: string }) => (
-  <>entre <span className="num">{aprox(i.min, m)}</span> y <span className="num">{aprox(i.max, m)}</span></>
+  <>entre <span className="num">{dinero(i.min, m)}</span> y <span className="num">{dinero(i.max, m)}</span></>
 )
 
 function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: string; titular: React.Ref<HTMLHeadingElement> }) {
@@ -38,14 +38,14 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
   } else if (v.tipo === 'divisa') {
     const nombre = e.monedaCobro === 'USD' ? 'el dólar' : 'el euro'
     texto = Number.isFinite(v.minimo.valor) ? (
-      <>Tu sueldo cubre los gastos estimados mientras {nombre} valga al menos <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(2)}</strong>
-        {v.minimo.max - v.minimo.min > 0.005 && Number.isFinite(v.minimo.max) && <>, entre {v.minimo.min.toFixed(2)} y {v.minimo.max.toFixed(2)} según el alquiler real</>}. Hoy vale {v.cambio.toFixed(2)}.
+      <>Tu sueldo cubre los gastos estimados mientras {nombre} valga al menos <strong className="num">S/&nbsp;{v.minimo.valor.toFixed(3)}</strong>
+        {v.minimo.max - v.minimo.min > 0.0005 && Number.isFinite(v.minimo.max) && <>, entre {v.minimo.min.toFixed(3)} y {v.minimo.max.toFixed(3)} según el alquiler real</>}. Hoy vale {v.cambio.toFixed(3)}.
         {v.minimo.max === Infinity && ' Si tu alquiler es más alto que el estimado, podría no alcanzar a ningún cambio.'}</>
     ) : <>El sueldo no llega ni para el alquiler, valga lo que valga {nombre}.</>
   } else {
     const donde = v.alla.nombre
     const cifra = (
-      <><strong className="num">{aprox(v.igual.valor, m)}</strong>{v.igualLocal.moneda !== m && <span className="num"> ({aprox(v.igualLocal.valor, v.igualLocal.moneda)})</span>} netos al mes, <Rango i={v.igual} m={m} /></>
+      <><strong className="num">{dinero(v.igual.valor, m)}</strong>{v.igualLocal.moneda !== m && <span className="num"> ({dinero(v.igualLocal.valor, v.igualLocal.moneda)})</span>} netos al mes, <Rango i={v.igual} m={m} /></>
     )
     const c = v.mayorCambio
     texto = (
@@ -53,10 +53,10 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
         {v.hoyFalta
           ? <>Hoy tu sueldo {v.veredicto === 'no-cubre' ? 'tampoco' : 'no'} cubre los gastos estimados en {v.aqui.nombre}. Solo para cubrirlos en {donde} harían falta {cifra}.</>
           : v.veredicto === null
-            ? <>Con ese sueldo neto{v.igualLocal.moneda !== m && <> (<span className="num">{aprox(v.igualLocal.valor, v.igualLocal.moneda)}</span>)</>} vivirías igual que en {v.aqui.nombre}. Es una estimación: puede estar <Rango i={v.igual} m={m} />.</>
+            ? <>Con ese sueldo neto{v.igualLocal.moneda !== m && <> (<span className="num">{dinero(v.igualLocal.valor, v.igualLocal.moneda)}</span>)</>} vivirías igual que en {v.aqui.nombre}. Es una estimación: puede estar <Rango i={v.igual} m={m} />.</>
             : <>Para vivir igual que en {v.aqui.nombre} harían falta {cifra}.</>}{' '}
         {v.veredicto?.startsWith('quiza') && 'La oferta cae dentro del margen de la estimación: con tu alquiler real lo sabrás mejor. '}
-        {redondo(c.diferencia) !== 0 && <>Lo que más cambia: {c.nombre.toLowerCase()}, <span className="num">{aprox(Math.abs(c.diferencia), m)}</span> {c.diferencia < 0 ? 'menos' : 'más'}.</>}
+        {Math.round(c.diferencia) !== 0 && <>Lo que más cambia: {c.nombre.toLowerCase()}, <span className="num">{dinero(Math.abs(c.diferencia), m)}</span> {c.diferencia < 0 ? 'menos' : 'más'}.</>}
         {e.modo === 'oferta' && v.veredicto === null && <strong className="mt-2 block">Escribe la oferta para saber si te conviene.</strong>}
       </>
     )
@@ -72,17 +72,17 @@ function Respuesta({ v, e, destino, titular }: { v: Vista; e: Estado; destino: s
 
 /** Lo que queda (o falta) cada mes, con su rango. */
 function Queda({ lado, moneda, rotulo }: { lado: Lado; moneda: string; rotulo: string }) {
-  const { queda, netoLocal: local, alquiler } = lado
+  const { queda, neto, netoLocal: local, alquiler } = lado
   return (
     <div className="min-w-0">
       <dt>{queda.valor < 0 ? 'Faltan' : 'Te queda'} en {lado.nombre}</dt>
       <dd>
-        <strong className="num block text-[26px] leading-tight">{aprox(Math.abs(queda.valor), moneda)}</strong>
+        <strong className="num block text-[26px] leading-tight">{dinero(Math.abs(queda.valor), moneda)}</strong>
         <span className="mt-1 block text-[15px]">
           {queda.max - queda.min > 1 && (queda.min < 0
-            ? <>El mes cerraría entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>
-            : <>Entre <span className="num">{aprox(queda.min, moneda)}</span> y <span className="num">{aprox(queda.max, moneda)}</span>. </>)}
-          {rotulo}: <span className="num">{textoNeto(lado, moneda)}</span>{local.moneda !== moneda && <span className="num"> ({textoNeto(lado, local.moneda)})</span>}.{' '}
+            ? <>El mes cerraría entre <span className="num">{dinero(queda.min, moneda)}</span> y <span className="num">{dinero(queda.max, moneda)}</span>. </>
+            : <>Entre <span className="num">{dinero(queda.min, moneda)}</span> y <span className="num">{dinero(queda.max, moneda)}</span>. </>)}
+          {rotulo}: <span className="num">{dinero(neto, moneda)}</span>{local.moneda !== moneda && <span className="num"> ({dinero(local.valor, local.moneda)})</span>}.{' '}
           {alquiler.margen === null ? <>Con tu alquiler de <span className="num">{dinero(alquiler.valor, moneda)}</span>.</> : <>Alquiler estimado, ±{Math.round(alquiler.margen * 100)}&nbsp;%.</>}
         </span>
       </dd>
@@ -219,8 +219,8 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
                   {v.escenarios.map((s) => (
                     <tr key={s.variacion} className={`border-t border-linea text-right ${s.variacion === 0 ? 'bg-suave font-semibold' : ''}`}>
                       <th scope="row" className="px-2 py-2.5 text-left font-semibold">{s.variacion === 0 ? 'Hoy' : `${s.variacion < 0 ? 'Baja' : 'Sube'} ${Math.abs(s.variacion * 100).toFixed(0)}\u00a0%`}</th>
-                      <td className="num px-2">S/&nbsp;{s.cambio.toFixed(2)}</td>
-                      <td className="num px-2">{aprox(s.queda.valor, 'PEN')}</td>
+                      <td className="num px-2">S/&nbsp;{s.cambio.toFixed(3)}</td>
+                      <td className="num px-2">{dinero(s.queda.valor, 'PEN')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -261,7 +261,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
                   <button type="button" aria-pressed={c.id === e.destino} onClick={() => elegir(c.id)}
                     className={`grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-6 px-3 py-2.5 text-left transition-colors duration-200 hover:bg-suave sm:grid-cols-[1fr_auto_250px] ${c.id === e.destino ? 'bg-suave text-verde' : ''}`}>
                     <strong>{c.nombre}</strong>
-                    <strong className="num">{aprox(c.igual.valor, vista)}</strong>
+                    <strong className="num">{dinero(c.igual.valor, vista)}</strong>
                     <span className="col-span-2 text-[15px] text-tenue sm:col-span-1 sm:text-right"><Rango i={c.igual} m={vista} /></span>
                   </button>
                 </li>
@@ -277,7 +277,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
             <h2 className="mb-3">Lo que debes tener en cuenta</h2>
             <ul className="list-disc space-y-2 pl-5">
               <li>No incluye agua, luz ni gas, tampoco visados, vuelos ni la mudanza.</li>
-              <li>Son estimaciones: por eso damos rangos y redondeamos lo que calculamos. El alquiler es lo que más puede variar.</li>
+              <li>Son estimaciones: por eso damos rangos. Las cifras se muestran sin decimales, así que alguna suma puede variar en 1 o 2. El alquiler es lo que más puede variar.</li>
               {aqui && !pideAqui && !e.rentaAqui.trim() && <li>El alquiler de {aqui.zona ?? aqui.ciudad} es para un departamento de {METROS[e.perfil]}&nbsp;m², deducido de los precios de venta.</li>}
               {!divisa && <li>Los precios de comida, transporte y demás son del país entero, no de la ciudad.</li>}
               {!divisa && alla && !pideAlla && !e.rentaAlla.trim() && alla.unidad === 'vivienda' && <li>El alquiler de {alla.ciudad} es: {alla.mide.charAt(0).toLowerCase() + alla.mide.slice(1)} ({mesYAnio(alla.fechaDato)}).</li>}
@@ -288,7 +288,7 @@ export function Comparador({ datos, hoyInicial, inicial = {}, children }: { dato
           </div>
           <div>
             <h2 className="mb-3">De dónde salen los números</h2>
-            <p>1 US$ = S/&nbsp;{(1 / USD!.valor).toFixed(2)}, al {fechaDe(USD!.fechaDato)}, y 1 € = S/&nbsp;{(1 / EUR!.valor).toFixed(2)}, al {fechaDe(EUR!.fechaDato)}.</p>
+            <p>1 US$ = S/&nbsp;{(1 / USD!.valor).toFixed(3)}, al {fechaDe(USD!.fechaDato)}, y 1 € = S/&nbsp;{(1 / EUR!.valor).toFixed(3)}, al {fechaDe(EUR!.fechaDato)}.</p>
             <ul className="mt-2 space-y-1.5 text-[15px]">
               {fuentes.map((a) => <li key={a.id}><Fuente f={a.fuente} fecha={mesYAnio(a.fechaDato)} />.</li>)}
               <li><Fuente f="inei" />.</li>

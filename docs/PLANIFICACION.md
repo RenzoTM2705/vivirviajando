@@ -228,7 +228,7 @@ Persona sola con S/ 4.500 brutos y ONP en Jesús María: S/ 4.564 netos de prome
 
 ## 7. Cómo mostrar la incertidumbre
 
-- Los resultados son **rangos redondeados**, no cifras exactas.
+- Los resultados llevan su **rango**. Desde el 2026-12-26 se muestran sin decimales y sin más redondeo.
 - Cada dato muestra fuente, fecha y nivel de confianza:
   - **Alta:** oficial, de la ciudad y con menos de 12 meses.
   - **Media:** oficial pero nacional, o de entre 12 y 24 meses.
