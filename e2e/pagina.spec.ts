@@ -233,6 +233,12 @@ test('la imagen guardada lleva los datos del resultado, sin marcar nada', async 
   expect(c.dicho).toMatch(/US\$\s1,500/)
 })
 
+test('la imagen se guarda aunque falte la letra de reserva, como en Android y Linux', async ({ page }) => {
+  await page.addStyleTag({ content: '@font-face { font-family: ausente; src: local("no existe") }' })
+  await page.evaluate(() => { document.body.style.fontFamily = `${getComputedStyle(document.body).fontFamily}, ausente` })
+  await guardarImagen(page)
+})
+
 test('páginas para buscadores: título, dirección canónica, portada y contenido', async ({ page, request }) => {
   test.setTimeout(40_000)
   const mapa = await (await request.get('/sitemap.xml')).text()

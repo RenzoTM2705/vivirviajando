@@ -38,7 +38,9 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   const fuente = (px: number, peso = 400) => { c.font = `${peso} ${px}px ${letra}` }
   const logo = new Image(869, 210)
   logo.src = '/logo.svg'
-  await Promise.all([logo.decode(), ...[400, 600, 700].map((p) => document.fonts.load(`${p} 40px ${letra}`))])
+  // Solo la letra propia: pedir también la de reserva, que es Arial, falla en los equipos que no la tienen (Android, Linux).
+  const propia = letra.split(',')[0]!
+  await Promise.all([logo.decode(), ...[400, 600, 700].map((p) => document.fonts.load(`${p} 40px ${propia}`))])
 
   /** Parte en líneas y devuelve la altura siguiente. Reduce la letra hasta que quepa en `maximo` líneas. */
   const parrafo = (texto: string, x: number, y: number, ancho: number, px: number, peso: number, maximo: number, alto = 1.2): number => {
