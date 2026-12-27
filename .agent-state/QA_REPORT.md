@@ -22,3 +22,7 @@ Fase 3, revisión independiente con un subagente que no edita (2026-12-26): **AP
 Fase 4 y rediseño «Clara», revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 4 MEDIOS y 9 BAJOS; ningún importe se filtró sin marcar la casilla. Se corrigieron todos salvo que el logotipo, en la portada, no reinicia lo elegido. Se repitieron las pruebas (129 unitarias, 33 en Chromium); las correcciones no pasaron por una segunda revisión.
 
 **Sin probar:** menú de compartir real y vista previa en aplicaciones de chat, además de lo pendiente de la Fase 3.
+
+Fase 5, revisión independiente (2026-12-26): **APROBADO CON OBSERVACIONES**, 2 MEDIOS y 8 BAJOS, sin secretos ni correos personales. Corregidos en código los que lo necesitaban; las correcciones no pasaron por una segunda revisión. Quedan por decidir la licencia del código y las condiciones de Zillow e INEI.
+
+**Sin probar:** las tareas en GitHub, el despliegue en Vercel y la renovación diaria del cambio.

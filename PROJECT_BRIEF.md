@@ -1,6 +1,6 @@
 # PROJECT_BRIEF.md
 
-- **Nombre:** me-mudo (provisional) · **Carpeta:** `E:\Proyectos\me-mudo` · **GitHub:** por definir
+- **Nombre:** me-mudo (provisional) · **GitHub:** por definir
 - **Tipo:** app web de portfolio, sin anuncios ni gran escala
 - **Objetivo:** responder «¿me conviene mudarme?» comparando cuánto rinde un sueldo
 - **Audiencia:** personas en Perú con una oferta o explorando destinos, y quienes viven en Perú y cobran en dólares o euros

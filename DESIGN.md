@@ -1,6 +1,6 @@
 # Diseño
 
-**Elegido por Renzo el 2026-12-26:** «Clara», por ser la más simple. Antes se construyó «El mes» (commit `c10e58e`) y se empezó «Micro», que no llegó a terminarse. La referencia es la propia página.
+**Elegido el 2026-12-26:** «Clara», por ser la más simple. Antes se construyó «El mes» (commit `c10e58e`) y se empezó «Micro», que no llegó a terminarse. La referencia es la propia página.
 
 **Idea:** una herramienta que se entiende a la primera. Lo que escribes a la izquierda, la respuesta a la derecha; todo lo demás se aparta.
 

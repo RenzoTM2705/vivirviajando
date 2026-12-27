@@ -3,12 +3,12 @@
 > Procedimientos repetibles. Lee solo la sección que necesites. Ejecuta los pasos aplicables y registra los omitidos con su motivo.
 
 ## 1. Iniciar un proyecto
-1. Crear `E:\Proyectos\<nombre-kebab>` y copiar la plantilla (lista en el `README.md` de la bóveda).
+1. Crear la carpeta `<nombre-kebab>` y copiar la plantilla (lista en el `README.md` de la bóveda).
 2. `git init -b main`; comprobar `git config user.email` = noreply de GitHub; commit inicial `chore: estructura inicial y plantilla de trabajo`; `git switch -c develop`.
 3. Rellenar `PROJECT_BRIEF.md`; marcar lo desconocido como `Por definir`.
 4. Fase 0: inspeccionar, proponer stack, roadmap (`docs/IMPLEMENTATION_PLAN.md` si hay más de una fase) y preguntas abiertas. Sin código de producto. Esperar aprobación.
 5. Tras aprobar: scaffold con `pnpm create …` en `feat/base-proyecto`, completar `CONTEXT.md` y sustituir la tabla de comandos de `AGENTS.md` por los scripts reales.
-6. Si tiene servidor de desarrollo, registrar en `E:\Proyectos\.claude\launch.json` una configuración con un puerto que no use otro proyecto y `--strictPort`.
+6. Si tiene servidor de desarrollo, registrar en `.claude/launch.json` de la carpeta de proyectos una configuración con un puerto que no use otro proyecto y `--strictPort`.
 
 ## 2. Implementar una página o sección
 1. Revisar brief, rutas, `docs/UX.md` y componentes reutilizables.

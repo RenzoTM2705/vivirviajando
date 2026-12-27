@@ -87,7 +87,7 @@ Todavía no hay lint: añadirlo requiere aprobar la dependencia (oxlint).
 
 - Servidor de desarrollo: usa la configuración de preview del entorno (p. ej. `.claude/launch.json` en la carpeta raíz de proyectos) con un **puerto propio y `--strictPort`**; no reutilices el puerto de otro proyecto.
 - No ejecutes migraciones ni seeds contra producción sin aprobación.
-- Herramientas pesadas (motores, SDK, binarios), con aprobación y fuera de `C:`: en `E:\Herramientas\<nombre>`. Anota la ruta en `CONTEXT.md`.
+- Herramientas pesadas (motores, SDK, binarios), con aprobación y fuera del disco del sistema. Anota la ruta en `CONTEXT.md`.
 
 ## Reglas técnicas
 - **No inventes** requisitos, contenido, cifras, testimonios, clientes, credenciales, direcciones, teléfonos, textos legales ni datos de analítica. Lo desconocido se marca `Por definir` o se muestra como pendiente, nunca como real.

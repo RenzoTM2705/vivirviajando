@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 /** Vercel da el dominio de producción; en local se usa el de desarrollo. */
 const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL
+if (process.env.VERCEL && !dominio) throw new Error('Activa en Vercel las variables de entorno del sistema: falta el dominio')
 export const SITIO = dominio ? `https://${dominio}` : 'http://localhost:3000'
 
 export function metadatos({ titulo, descripcion, ruta, portada = 'inicio' }: { titulo: string; descripcion: string; ruta: string; portada?: string }): Metadata {

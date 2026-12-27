@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next'
 
 // Las páginas son estáticas, así que Next no puede firmar sus scripts en línea: de ahí 'unsafe-inline'.
-// La página no inserta HTML de nadie y solo se conecta consigo misma, de modo que un importe no tiene adónde salir.
+// La página no inserta HTML de nadie y no hace peticiones a otros sitios.
 const desarrollo = process.env.NODE_ENV === 'development'
 const CSP = [
   "default-src 'self'",
@@ -16,6 +16,7 @@ const CSP = [
 ].join('; ')
 
 const config: NextConfig = {
+  agentRules: false, // AGENTS.md es propio: Next no debe añadirle nada
   poweredByHeader: false,
   reactStrictMode: true,
   headers: async () => [

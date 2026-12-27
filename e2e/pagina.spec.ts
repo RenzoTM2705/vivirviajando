@@ -1,3 +1,5 @@
+import { REGLAS } from '../src/motor/sueldo-peru.ts'
+import { fechaEnLima } from '../src/pagina/numeros.ts'
 import { expect, test, type Page } from '@playwright/test'
 
 const h1 = (p: Page) => p.getByRole('heading', { level: 1 })
@@ -70,11 +72,11 @@ test('gastos propios y bruto a neto', async ({ page }) => {
   await page.getByLabel('Alquiler en Barcelona').fill('700')
   await expect(h1(page)).not.toHaveText(antes!)
   await page.getByText('Solo sé mi sueldo bruto').click()
-  const anio = new Date().getFullYear()
-  if (anio === 2026) {
+  const anio = Number(fechaEnLima().slice(0, 4))
+  if (REGLAS[anio]) {
     await page.getByLabel('Sueldo bruto al mes').fill('4500')
     await page.getByRole('button', { name: /^Usar/ }).click()
-    await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue('4,564')
+    await expect(page.getByLabel('Sueldo neto al mes')).toHaveValue(anio === 2026 ? '4,564' : /^\d,\d{3}$/)
   } else await expect(page.getByText(`las reglas de ${anio}`)).toBeVisible()
 })
 
@@ -148,7 +150,7 @@ test('el sueldo no sale del navegador', async ({ page }) => {
 
 test('cita las fuentes de todas las ciudades de la lista', async ({ page }) => {
   await page.getByLabel('Te irías a').selectOption({ label: 'México' })
-  for (const f of [/Zillow Observed/, /table 34-10-0133-01, \S+ de \d{4}\. This does not/, /Generalitat/]) await expect(page.getByRole('link', { name: f })).toBeVisible()
+  for (const f of [/Zillow Observed/, /table 34-10-0133-01, \S+ de \d{4}\. This does not/, /Generalitat/]) await expect(page.getByRole('link', { name: f }).first()).toBeVisible()
 })
 
 test('404 con vuelta al inicio', async ({ page }) => {

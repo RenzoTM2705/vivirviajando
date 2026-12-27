@@ -17,13 +17,14 @@ Hecho con Next.js, React, TypeScript y Tailwind CSS; zod valida los datos, y Vit
 
 ## Desarrollo
 
-Requiere Node 22.18 o superior y pnpm 11.
+Requiere Node 22 (22.18 o posterior) y pnpm 11.
 
 ```powershell
 pnpm install
 pnpm dev                # página en http://localhost:3000
 pnpm test
 pnpm build
+pnpm exec playwright install chromium   # solo la primera vez
 pnpm test:e2e           # en navegador, después de la build
 pnpm datos:actualizar   # lee las fuentes y guarda lo válido en datos/
 pnpm datos:verificar    # comprueba que los datos sean coherentes
