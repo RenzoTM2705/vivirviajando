@@ -27,5 +27,8 @@ tests/muestra     copia fija de datos reales para las pruebas
 | «Vivir igual» = costo del destino + lo que sobra, ajustado al nivel de precios sin alquiler | La proporción simple inflaba el sueldo de quien ahorra | 2026-12-26 |
 | Las reglas del sueldo peruano van por año; sin reglas, la calculadora devuelve `null` | Evita usar una UIT vencida | 2026-12-26 |
 | El cambio se consulta en el servidor una vez al día (`revalidate`), moneda a moneda y con `datos/cambio.json` de respaldo | La página sigue funcionando si la fuente falla o da un dato raro | 2026-12-26 |
+| Los datos compartidos van tras `#` (`src/pagina/enlaces.ts`) y el sueldo solo si la persona lo pide; la página los borra de la barra al leerlos | El servidor nunca los recibe | 2026-12-26 |
+| Imágenes de los enlaces estáticas y sin importes (`public/og`) | No caducan ni necesitan servidor | 2026-12-26 |
+| El dominio sale de `VERCEL_PROJECT_PRODUCTION_URL`, que Vercel define sola | Sin configurar nada a mano | 2026-12-26 |
 | `RUBROS` vive en `src/datos/rubros.ts` | El navegador no carga zod | 2026-12-26 |
 | La moneda de cada país se compara con el catálogo y cada rubro con un margen amplio | Detecta cambios de unidad o de moneda | 2026-12-26 |

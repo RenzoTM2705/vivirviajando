@@ -1,21 +1,17 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import type { ReactNode } from 'react'
+import { SITIO } from '../pagina/sitio.ts'
 import './globals.css'
 
-const texto = localFont({ src: './letras/sofia-sans-latin.woff2', weight: '400 700', variable: '--letra-texto' })
-const titular = localFont({ src: './letras/sofia-sans-extra-condensed-latin.woff2', weight: '700 900', variable: '--letra-titular' })
+const letra = localFont({ src: './letras/onest-latin.woff2', weight: '400 700', variable: '--letra' })
 
-export const metadata: Metadata = {
-  title: '¿Me conviene mudarme? Compara tu sueldo con otra ciudad',
-  description:
-    'Compara cuánto rinde tu sueldo en Lima y en otra ciudad: alquiler, comida y demás gastos en días de sueldo, y cuánto tendrías que ganar para vivir igual.',
-}
-export const viewport: Viewport = { themeColor: '#a9dcef' }
+export const metadata: Metadata = { metadataBase: new URL(SITIO), title: 'me-mudo' }
+export const viewport: Viewport = { themeColor: '#ffffff' }
 
 export default function Raiz({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-PE" className={`${texto.variable} ${titular.variable}`}>
+    <html lang="es-PE" className={letra.variable}>
       <body>{children}</body>
     </html>
   )

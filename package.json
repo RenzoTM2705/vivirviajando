@@ -15,6 +15,7 @@
     "datos:actualizar": "node scripts/actualizar-datos.ts",
     "datos:verificar": "node scripts/verificar-datos.ts",
     "ejemplos": "node scripts/ejemplos.ts",
+    "portadas": "node scripts/portadas.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

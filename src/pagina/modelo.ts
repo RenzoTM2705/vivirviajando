@@ -76,17 +76,15 @@ function leerCampo(texto: string, campo: Campo, errores: Errores, { cero = false
   return null
 }
 
-export type Tramo = { id: IdGasto; nombre: string; valor: number; dias: number }
+export type Tramo = { id: IdGasto; nombre: string; valor: number }
 export type Lado = {
   nombre: string
   neto: number
   /** El mismo sueldo en la moneda del lugar. */
   netoLocal: { valor: number; moneda: string }
   tramos: Tramo[]
-  dias: number
+  total: number
   queda: Importe
-  /** Días de sueldo que sobran (o faltan, en negativo). */
-  libres: Importe
   alquiler: { valor: number; margen: number | null }
 }
 
@@ -133,14 +131,13 @@ export function gastosEstimados(d: Datos, perfil: Perfil): Record<IdGrupo, numbe
 function lado(nombre: string, neto: number, queda: Importe, costo: Costo, margen: number | null, moneda: string, d: Datos): Lado {
   const f = tasaEntre(costo.moneda, moneda, d.cambio.tasas)
   const c = costoEn(moneda, costo, d.cambio.tasas)
-  const dias = (v: number) => (v / (neto * f)) * 30
   const tramos: Tramo[] = [
     { id: 'alquiler' as const, nombre: 'Alquiler', valor: c.alquiler.valor },
     ...GRUPOS.map((g) => ({ id: g.id, nombre: g.nombre, valor: g.rubros.reduce((s, r) => s + c.rubros[r].valor, 0) })),
-  ].map((t) => ({ ...t, dias: dias(t.valor) }))
+  ]
   return {
-    nombre, neto: neto * f, netoLocal: { valor: neto, moneda: costo.moneda }, tramos, dias: dias(c.total.valor),
-    queda: porFactor(queda, f), libres: porFactor(queda, 30 / neto), alquiler: { valor: c.alquiler.valor, margen },
+    nombre, neto: neto * f, netoLocal: { valor: neto, moneda: costo.moneda }, tramos, total: c.total.valor,
+    queda: porFactor(queda, f), alquiler: { valor: c.alquiler.valor, margen },
   }
 }
 
@@ -250,21 +247,3 @@ export function explorar(e: Estado, d: Datos, hoy: string): Destino[] {
     })
     .sort((a, b) => a.igual.valor - b.igual.valor)
 }
-
-export type Celda = { dia: number; extra: boolean; partes: { id: IdGasto; de: number; a: number }[] }
-export const MAX_DIAS = 63
-
-/** Un sueldo son 30 días; cada gasto ocupa los suyos en orden y puede compartir un día con otro. */
-export function almanaque(tramos: Tramo[]): Celda[] {
-  let inicio = 0
-  const rangos = tramos.filter((t) => t.dias > 0).map((t) => ({ id: t.id, de: inicio, a: (inicio += t.dias) }))
-  const total = Math.min(MAX_DIAS, Math.max(30, Math.ceil(inicio - 0.05)))
-  return Array.from({ length: total }, (_, i) => ({
-    dia: i + 1,
-    extra: i >= 30,
-    partes: rangos
-      .filter((r) => r.a > i + 0.02 && r.de < i + 0.98)
-      .map((r) => ({ id: r.id, de: Math.max(0, r.de - i), a: Math.min(1, r.a - i) })),
-  }))
-}
-

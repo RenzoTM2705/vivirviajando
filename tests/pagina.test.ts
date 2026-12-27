@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cambio } from '../src/datos/esquema.ts'
 import { cambioDelDia, combinarCambio } from '../src/pagina/cambio-diario.ts'
-import { almanaque, calcular, cambiar, explorar, gastosEstimados, INICIAL, type Datos, type Estado, type Tramo } from '../src/pagina/modelo.ts'
-import { aprox, dinero, leerNumero, redondo, textoDias } from '../src/pagina/numeros.ts'
+import { enlaceDe, leerEnlace, rutaDe, slug } from '../src/pagina/enlaces.ts'
+import { calcular, cambiar, explorar, gastosEstimados, GRUPOS, INICIAL, type Datos, type Estado } from '../src/pagina/modelo.ts'
+import { titularDe, titularSinImportes } from '../src/pagina/titular.ts'
+import { aprox, dinero, leerNumero, redondo } from '../src/pagina/numeros.ts'
 
 const json = (a: string) => JSON.parse(readFileSync(`tests/muestra/${a}`, 'utf8'))
 const d: Datos = {
@@ -30,9 +32,6 @@ describe('números', () => {
     expect(aprox(1038625, 'COP')).toBe('COP\u00a01,040,000')
     expect([redondo(1234), redondo(4567), redondo(-6080), redondo(52_340)]).toEqual([1230, 4550, -6100, 52_300])
   })
-  it('escribe los días', () => {
-    expect([12.4, 3.6, 1, 0.4, 0.1, 0, 9.6].map(textoDias)).toEqual(['12 días', '3½ días', '1 día', 'medio día', 'menos de medio día', 'nada', '10 días'])
-  })
 })
 
 describe('comparación', () => {
@@ -42,17 +41,17 @@ describe('comparación', () => {
     expect(v.alla.neto).toBeCloseTo(v.igual.valor)
     expect(v.mayorCambio.id).toBe('alquiler')
   })
-  it('los días de gasto y los libres suman 30', () => {
+  it('los gastos y lo que queda suman el sueldo', () => {
     for (const l of [comparacion({}).aqui, comparacion({ modo: 'oferta', oferta: '2500', destino: 'miami' }).alla]) {
-      expect(l.dias + l.libres.valor).toBeCloseTo(30)
-      expect(l.libres.min).toBeLessThan(l.libres.max)
+      expect(l.total + l.queda.valor).toBeCloseTo(l.neto)
+      expect(l.queda.min).toBeLessThan(l.queda.max)
     }
   })
   it('el veredicto no depende de la moneda en que se muestra', () => {
     for (const oferta of ['1200', '2050', '4000']) {
       const v = (['PEN', 'USD', 'EUR'] as const).map((moneda) => comparacion({ modo: 'oferta', oferta, moneda }))
       expect(new Set(v.map((x) => x.veredicto)).size).toBe(1)
-      expect(new Set(v.map((x) => x.alla.dias.toFixed(6))).size).toBe(1)
+      expect(new Set(v.map((x) => (x.alla.total / x.alla.neto).toFixed(6))).size).toBe(1)
     }
   })
   it('las pagas extra se reparten en el año', () => {
@@ -151,22 +150,6 @@ describe('cobro en divisa', () => {
   })
 })
 
-describe('almanaque', () => {
-  const t = (dias: number, id: Tramo['id'] = 'alquiler'): Tramo => ({ id, nombre: id, valor: 1, dias })
-  it('reparte los días en orden y parte los compartidos', () => {
-    const c = almanaque([t(1.5), t(1, 'comida')])
-    expect(c).toHaveLength(30)
-    expect(c[0]!.partes).toEqual([{ id: 'alquiler', de: 0, a: 1 }])
-    expect(c[1]!.partes).toEqual([{ id: 'alquiler', de: 0, a: 0.5 }, { id: 'comida', de: 0.5, a: 1 }])
-    expect(c[2]!.partes).toEqual([{ id: 'comida', de: 0, a: 0.5 }])
-    expect(c[3]!.partes).toEqual([])
-  })
-  it('si no alcanza, sigue tras el día 30 con un máximo', () => {
-    expect(almanaque([t(40)]).filter((c) => c.extra)).toHaveLength(10)
-    expect(almanaque([t(400)])).toHaveLength(63)
-  })
-})
-
 describe('cambio del día', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
   const respaldo: Cambio = { ...d.cambio, tasas: { USD: { valor: 0.3, fechaDato: '2026-12-20' }, EUR: { valor: 0.25, fechaDato: '2026-12-20' } } }
@@ -180,5 +163,62 @@ describe('cambio del día', () => {
     expect(await cambioDelDia(respaldo, HOY)).toBe(respaldo)
     vi.stubGlobal('fetch', async () => new Response('<html>'))
     expect(await cambioDelDia(respaldo, HOY)).toBe(respaldo)
+  })
+})
+
+describe('compartir', () => {
+  const PROPIO: Estado = {
+    ...INICIAL, origen: 'lima/surco', perfil: 'pareja', moneda: 'EUR', neto: '7,654', oferta: '3210', pagas: '14', rentaAqui: '1987', rentaAlla: '876',
+    netoDivisa: '2345', comision: '3.5', monedaCobro: 'EUR', alquilerEnDivisa: true, gastos: { ...INICIAL.gastos, comida: '543', educacion: '0' },
+  }
+  const abrir = (e: Estado, con: boolean) => {
+    const [ruta, hash] = enlaceDe(e, d, con).split('#')
+    const inicial = e.modo === 'divisa' ? { modo: 'divisa' as const } : { destino: e.destino }
+    return { ruta, hash: hash!, leido: leerEnlace(`#${hash}`, inicial, d)! }
+  }
+  const MODOS = ['explorar', 'oferta', 'divisa'] as const
+
+  it.each(MODOS)('con importes, el enlace reproduce la misma cuenta (%s)', (modo) => {
+    for (const destino of modo === 'divisa' ? ['barcelona'] : ['miami', 'pais/MEX']) {
+      const e = { ...PROPIO, modo, destino }
+      expect(calcular(abrir(e, true).leido, d, HOY)).toEqual(calcular(e, d, HOY))
+    }
+  })
+  it('una comisión borrada no vuelve al valor de ejemplo', () => {
+    const e = { ...PROPIO, modo: 'divisa' as const, comision: '' }
+    expect(abrir(e, true).leido.comision).toBe('')
+  })
+  it.each(MODOS)('sin importes, no aparece ninguno en el enlace (%s)', (modo) => {
+    const { ruta, hash, leido } = abrir({ ...PROPIO, modo }, false)
+    for (const n of ['7,654', '7%2C654', '3210', '14', '1987', '876', '2345', '3.5', '543']) expect(ruta + hash).not.toContain(n)
+    expect(leido).toMatchObject({ origen: 'lima/surco', perfil: 'pareja', modo, neto: INICIAL.neto })
+  })
+  it('los importes van tras #, que no llega al servidor', () => {
+    expect(abrir({ ...PROPIO, modo: 'oferta' }, true).ruta).toBe('/lima-vs-barcelona')
+  })
+  it('ignora lo que no reconoce', () => {
+    expect(leerEnlace('', {}, d)).toBeNull()
+    expect(leerEnlace('#desde=marte&neto=5', {}, d)).toBeNull()
+    const e = leerEnlace(`#desde=otro&hogar=tribu&ver=BTC&pagas=99&neto=${'9'.repeat(50)}&comida=<b>`, {}, d)!
+    expect(e).toMatchObject({ origen: 'otro', perfil: 'sola', moneda: 'PEN', pagas: '12', neto: INICIAL.neto })
+    expect(calcular({ ...e, origen: 'lima/surco' }, d, HOY).errores.comida).toBeTruthy()
+  })
+  it('las rutas son únicas y legibles', () => {
+    const rutas = [...d.alquileres.filter((a) => a.pais !== 'PER').map((a) => a.id), ...d.paises.map((p) => `pais/${p.codigo}`)].map((x) => rutaDe(x, d))
+    expect(new Set(rutas).size).toBe(rutas.length)
+    for (const r of rutas) expect(r).toMatch(/^\/(lima-vs-|pais\/)[a-z0-9-]+$/)
+    expect(slug('República Dominicana')).toBe('republica-dominicana')
+  })
+  it('el título sin importes no lleva cifras', () => {
+    for (const modo of MODOS) {
+      for (const oferta of ['', '900', '2050', '9000']) {
+        const e = { ...INICIAL, modo, oferta }
+        expect(titularSinImportes(calcular(e, d, HOY), e, 'Barcelona')).not.toMatch(/\d/)
+      }
+    }
+    expect(titularDe(con({}), INICIAL, 'Barcelona')).toMatch(/\d/)
+  })
+  it('los grupos no chocan con los demás nombres del enlace', () => {
+    for (const { id } of GRUPOS) expect(['desde', 'hogar', 'ver', 'modo', 'cobra', 'neto', 'oferta', 'pagas']).not.toContain(id)
   })
 })

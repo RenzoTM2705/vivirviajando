@@ -298,7 +298,7 @@ Cada fase necesita aprobación antes de empezar. Las fases 0 a 5 completan la et
 | 1. Motor | Cálculo de costo, sueldo equivalente y cobro en divisa, sin interfaz | Las pruebas reproducen casos calculados a mano |
 | 2. Diseño | Varias direcciones visuales para elegir | Una está aprobada |
 | 3. Página principal | Perú y destinos, con selector S/, US$ y € | Funciona en móvil y con teclado |
-| 4. Compartir y buscadores | Imagen, enlaces, páginas por par y metodología | El enlace reproduce la comparación sin revelar el sueldo |
+| 4. Compartir y buscadores | Imagen, enlaces, páginas por par y metodología | El enlace reproduce la comparación sin revelar el sueldo: abre los mismos lugares, hogar, situación y moneda, con el sueldo de ejemplo, salvo que la persona incluya el suyo |
 | 5. Publicación | Revisión, despliegue y ficha en el portfolio | Está publicada y verificada |
 | Después | Etapas 2 a 4 de la sección 3 | Se aprueban una a una |
 

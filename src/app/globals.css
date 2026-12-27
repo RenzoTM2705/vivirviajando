@@ -2,54 +2,51 @@
 
 @theme {
   --color-*: initial;
-  --color-cielo: #a9dcef;
-  --color-hoja: #fff;
-  --color-tinta: #14286b;
-  --color-rojo: #cf1b2b;
-  --color-amarillo: #f9bd12;
-  --color-alquiler: #cf1b2b;
-  --color-comida: #f9bd12;
-  --color-transporte: #2a63c9;
-  --color-salud: #1d8a50;
-  --color-casa: #f59ab0;
-  --color-resto: #f07a1f;
-  --color-educacion: #6b3fa0;
-  --font-sans: var(--letra-texto), sans-serif;
-  --font-titular: var(--letra-titular), sans-serif;
+  --color-papel: #fff;
+  --color-tinta: #17211d;
+  --color-tenue: #56625c;
+  --color-verde: #0b6b4d;
+  --color-medio: #6d9b86;
+  --color-suave: #e3f1ea;
+  --color-linea: #d5ddd8;
+  --color-error: #b3261e;
+  --font-sans: var(--letra), sans-serif;
 }
 
 @layer base {
   html { scroll-behavior: smooth; }
-  body { background: var(--color-cielo); color: var(--color-tinta); font-size: 17px; line-height: 1.45; overflow-wrap: break-word; }
-  h1, h2, h3 { font-family: var(--font-titular); font-weight: 900; line-height: 1; text-wrap: balance; }
-  ::selection { background: var(--color-amarillo); color: var(--color-tinta); }
+  body { background: var(--color-papel); color: var(--color-tinta); font-size: 16px; line-height: 1.5; overflow-wrap: break-word; accent-color: var(--color-verde); caret-color: var(--color-verde); }
+  h1, h2 { font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+  h2 { font-size: 22px; }
+  strong { font-weight: 700; }
+  ::selection { background: var(--color-verde); color: var(--color-papel); }
   a { text-decoration: underline; text-underline-offset: 3px; }
-  button, select, label:has(input[type='radio']), summary { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 2px; }
-  input::placeholder { color: #5a688f; opacity: 1; }
+  a:hover { color: var(--color-verde); }
+  button, select, label:has(input:is([type='radio'], [type='checkbox'])), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-verde); outline-offset: 2px; }
+  input::placeholder { color: #66716b; opacity: 1; }
 }
 
+@utility num { font-variant-numeric: tabular-nums; }
 @utility control {
   width: 100%;
   height: 48px;
-  background: var(--color-hoja);
-  color: var(--color-tinta);
-  font-size: 18px;
-  font-weight: 700;
-  &:focus-visible, &:focus-within { outline: 3px solid var(--color-amarillo); outline-offset: 2px; }
+  background: var(--color-papel);
+  border: 1px solid #7d8a84;
+  border-radius: 10px;
+  &:is(:focus-visible, :focus-within) { outline: 3px solid var(--color-verde); outline-offset: 1px; }
+}
+@utility boton {
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: var(--color-verde);
+  color: var(--color-papel);
+  font-weight: 600;
+  &:hover { background: #084f39; color: var(--color-papel); }
 }
 
-@utility num {
-  font-variant-numeric: tabular-nums;
-  /* El espacio duro mantiene unidos símbolo e importe; solo se corta si no cabe. */
-}
-
-/* Sobre las hojas blancas el amarillo no se ve: ahí el foco es azul. */
-.claro .control:is(:focus-visible, :focus-within) { outline-color: var(--color-transporte); }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}
-@media (forced-colors: active) {
-  .dia, .muestra { forced-color-adjust: none; }
-}
+.barra { height: 14px; min-width: 2px; border-radius: 3px; }
+@media (prefers-reduced-motion: no-preference) { .barra { transition: width .3s cubic-bezier(.16, 1, .3, 1); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (forced-colors: active) { .barra, .muestra { forced-color-adjust: none; } }

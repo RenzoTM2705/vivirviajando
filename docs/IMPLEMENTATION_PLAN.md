@@ -8,5 +8,6 @@ El detalle está en [PLANIFICACION.md](PLANIFICACION.md), sección 10. Cada fase
 | 1. Motor de cálculo | Terminada (2026-12-26) |
 | 2. Diseño | Terminada (2026-12-26): «El mes», ver [DESIGN.md](../DESIGN.md) |
 | 3. Página principal | Terminada (2026-12-26) |
-| 4. Compartir y buscadores | Sin empezar |
+| 4. Compartir y buscadores | Terminada (2026-12-26) |
+| Rediseño a «Clara» | Terminado (2026-12-26) |
 | 5. Publicación | Sin empezar |
