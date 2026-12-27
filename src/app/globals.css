@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-cielo: #a9dcef;
+  --color-hoja: #fff;
+  --color-tinta: #14286b;
+  --color-rojo: #cf1b2b;
+  --color-amarillo: #f9bd12;
+  --color-alquiler: #cf1b2b;
+  --color-comida: #f9bd12;
+  --color-transporte: #2a63c9;
+  --color-salud: #1d8a50;
+  --color-casa: #f59ab0;
+  --color-resto: #f07a1f;
+  --color-educacion: #6b3fa0;
+  --font-sans: var(--letra-texto), sans-serif;
+  --font-titular: var(--letra-titular), sans-serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { background: var(--color-cielo); color: var(--color-tinta); font-size: 17px; line-height: 1.45; overflow-wrap: break-word; }
+  h1, h2, h3 { font-family: var(--font-titular); font-weight: 900; line-height: 1; text-wrap: balance; }
+  ::selection { background: var(--color-amarillo); color: var(--color-tinta); }
+  a { text-decoration: underline; text-underline-offset: 3px; }
+  button, select, label:has(input[type='radio']), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 2px; }
+  input::placeholder { color: #5a688f; opacity: 1; }
+}
+
+@utility control {
+  width: 100%;
+  height: 48px;
+  background: var(--color-hoja);
+  color: var(--color-tinta);
+  font-size: 18px;
+  font-weight: 700;
+  &:focus-visible, &:focus-within { outline: 3px solid var(--color-amarillo); outline-offset: 2px; }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  /* El espacio duro mantiene unidos símbolo e importe; solo se corta si no cabe. */
+}
+
+/* Sobre las hojas blancas el amarillo no se ve: ahí el foco es azul. */
+.claro .control:is(:focus-visible, :focus-within) { outline-color: var(--color-transporte); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+@media (forced-colors: active) {
+  .dia, .muestra { forced-color-adjust: none; }
+}

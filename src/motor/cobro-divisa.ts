@@ -1,4 +1,5 @@
-import { RUBROS, type Cambio } from '../datos/esquema.ts'
+import type { Cambio } from '../datos/esquema.ts'
+import { RUBROS } from '../datos/rubros.ts'
 import type { Costo } from './costo.ts'
 import { exacto, exigirPositivo, porFactor, sumar, tasaEntre, type Importe } from './importe.ts'
 
@@ -36,7 +37,11 @@ export function cobroEnDivisa(
     cambio,
     escenarios: VARIACIONES.map((variacion) => {
       const c = cambio * (1 + variacion)
-      const resto = (alquiler: number, local: number) => (neto - alquiler) * (1 - comision) * c - local
+      const resto = (alquiler: number, local: number) => {
+        const cambiado = neto - alquiler
+        // Si falta para el alquiler no hay nada que cambiar: la comisión no puede reducir esa falta.
+        return cambiado * (cambiado > 0 ? 1 - comision : 1) * c - local
+      }
       const queda: Importe = {
         valor: resto(enDivisa.valor, enLocal.valor),
         min: resto(enDivisa.max, enLocal.max),

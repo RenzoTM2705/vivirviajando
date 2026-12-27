@@ -43,6 +43,9 @@ export function impuestoAnual(ingresoAnual: number, r: Reglas): number {
   return impuesto
 }
 
+/** Comisión sobre el sueldo de cada AFP en 2026. Fuente secundaria: contable.app, que cita a la SBS. */
+export const COMISIONES_AFP = { Habitat: 0.0147, Integra: 0.0155, Prima: 0.016, Profuturo: 0.0169 } as const
+
 /** `comisionSueldo` solo se aplica en AFP con comisión sobre el sueldo; con comisión sobre el saldo es 0. */
 export type Pension = { tipo: 'onp' } | { tipo: 'afp'; comisionSueldo: number }
 

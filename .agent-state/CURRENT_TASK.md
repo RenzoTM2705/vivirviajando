@@ -1,4 +1,4 @@
 # CURRENT_TASK.md
 
-- Fase 2 terminada: diseño «El mes». Próxima acción: aprobación de Renzo para la Fase 3.
+- Fases 0 a 3 terminadas e integradas en `develop` (sin remoto ni push). La Fase 4 (compartir y buscadores) espera la aprobación de Renzo.
 - Actualizado: 2026-12-26.

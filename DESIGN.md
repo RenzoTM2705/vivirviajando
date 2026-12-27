@@ -1,6 +1,6 @@
 # Diseño
 
-**Elegido por Renzo el 2026-12-26:** «El mes». Referencia: `propuestas/b-mes/index.html`.
+**Elegido por Renzo el 2026-12-26:** «El mes». La referencia es la propia página; el prototipo está en el commit `9d58e80`.
 
 **Idea:** un almanaque de bodega. El sueldo son 30 días y cada gasto se lleva los suyos. Los días blancos son los que quedan.
 
@@ -23,6 +23,7 @@
 | Salud | `#1d8a50` |
 | Ropa y casa | `#f59ab0` |
 | Internet, ocio y otros | `#f07a1f` |
+| Educación (solo si la persona la añade) | `#6b3fa0` |
 
 El rojo sobre celeste solo se usa en letra grande. Sobre comida, ropa y resto, el número va en azul oscuro.
 
@@ -32,13 +33,12 @@ El rojo sobre celeste solo se usa en letra grande. Sobre comida, ropa y resto, e
 - Alojadas en el proyecto, sin pedirlas a terceros.
 
 ## Composición
+- Tres situaciones como pestañas del formulario: explorar, oferta y cobro en divisa.
 - Formulario arriba, resultado en una frase, dos meses lado a lado, tabla, corrección del alquiler y fuentes. En móvil, una columna.
 - Esquinas rectas, sin sombras. Controles de 48 px con foco amarillo.
 
 ## Evitar
 Etiquetas sobre los titulares, numeración decorativa, tarjetas, degradados y decoración de calendario que no represente un dato.
 
-## Pendiente para la Fase 3
-- Si en Lima no se cubren los gastos, no decir «vivir igual»: hoy tampoco alcanza.
-- Mostrar el aviso de precisión según la confianza del alquiler.
-- Decidir con pruebas en un teléfono si el resultado debe verse antes que el formulario.
+## Pendiente
+Decidir con pruebas en un teléfono real si el resultado debe verse antes que el formulario.

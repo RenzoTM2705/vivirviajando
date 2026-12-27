@@ -14,3 +14,7 @@ Las observaciones de la segunda se corrigieron después, con pruebas; esa últim
 Fase 1, revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 5 MEDIOS y 2 BAJOS. Recalculó aparte los ejemplos y coincidieron.
 
 Se corrigieron todos, con pruebas, salvo el tope asegurable trimestral y la escala de la OCDE, que quedan documentados. Se simularon 14 errores en una copia temporal y las pruebas los detectan todos. Estas correcciones no pasaron por una segunda revisión.
+
+Fase 3, revisión independiente con un subagente que no edita (2026-12-26): **APROBADO CON OBSERVACIONES**, 3 ALTOS, 5 MEDIOS y 9 BAJOS. Recalculó aparte las cifras y coincidieron. Se corrigieron todos y se repitieron las pruebas (120 unitarias, 23 en Chromium de escritorio y móvil emulado); las correcciones no pasaron por una segunda revisión.
+
+**Sin probar:** teléfono real, Firefox, Safari, lector de pantalla y renovación diaria del cambio en el hosting.

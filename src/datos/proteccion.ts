@@ -1,5 +1,6 @@
 import { PAISES } from './catalogo.ts'
-import { RUBROS, type Alquiler, type Cambio, type Pais, type Pendientes } from './esquema.ts'
+import type { Alquiler, Cambio, Pais, Pendientes } from './esquema.ts'
+import { RUBROS } from './rubros.ts'
 
 export const DIAS_VIGENCIA_ALQUILER = 548 // 18 meses
 const DIA = 86_400_000
