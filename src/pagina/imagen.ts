@@ -26,7 +26,7 @@ export async function dibujar(i: Imagen): Promise<Blob> {
   const color = (n: string) => css.getPropertyValue(`--color-${n}`).trim()
   const letra = getComputedStyle(document.body).fontFamily
   const fuente = (px: number, peso = 400) => { c.font = `${peso} ${px}px ${letra}` }
-  const logo = new Image(792, 210)
+  const logo = new Image(869, 210)
   logo.src = '/logo.svg'
   await Promise.all([logo.decode(), ...[400, 600, 700].map((p) => document.fonts.load(`${p} 40px ${letra}`))])
 
@@ -49,7 +49,7 @@ export async function dibujar(i: Imagen): Promise<Blob> {
 
   c.fillStyle = color('papel')
   c.fillRect(0, 0, LADO, LADO)
-  c.drawImage(logo, M - 4, 52, 264, 70)
+  c.drawImage(logo, M - 4, 52, 290, 70)
   c.fillStyle = color('verde')
   c.textAlign = 'right'
   fuente(26, 600)

@@ -11,7 +11,7 @@ export function metadatos({ titulo, descripcion, ruta, portada = 'inicio' }: { t
     description: descripcion,
     alternates: { canonical: ruta },
     openGraph: {
-      type: 'website', locale: 'es_PE', siteName: 'me-mudo', url: ruta, title: titulo, description: descripcion,
+      type: 'website', locale: 'es_PE', siteName: 'VivirViajando', url: ruta, title: titulo, description: descripcion,
       images: [{ url: `/og/${portada}.png`, width: 1200, height: 630, alt: titulo }],
     },
     twitter: { card: 'summary_large_image' },

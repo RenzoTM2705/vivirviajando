@@ -50,7 +50,7 @@ export function Compartir({ e, v, datos, destino, lados, moneda, fuentes }: {
       })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `me-mudo-${enlaceDe(e, datos, false).split('#')[0]!.split('/').at(-1)}.png`
+      a.download = `vivirviajando-${enlaceDe(e, datos, false).split('#')[0]!.split('/').at(-1)}.png`
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
       setAviso('Imagen guardada en tus descargas.')

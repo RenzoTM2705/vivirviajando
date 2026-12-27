@@ -24,7 +24,7 @@ try {
       @font-face{font-family:O;font-weight:400 700;src:url(data:font/woff2;base64,${letra})}
       body{margin:0;height:630px;box-sizing:border-box;padding:64px 80px;background:#e3f1ea;color:#17211d;font-family:O;display:flex;flex-direction:column;justify-content:space-between}
       h1{font-size:96px;line-height:1.06;letter-spacing:-.03em;margin:0;text-wrap:balance}p{font-size:36px;margin:0}
-    </style><img src="data:image/svg+xml;base64,${logo}" width="374" height="99"><h1>${titulo}</h1><p>${texto}</p>`)
+    </style><img src="data:image/svg+xml;base64,${logo}" width="414" height="100"><h1>${titulo}</h1><p>${texto}</p>`)
     await p.evaluate(() => document.fonts.ready.then(() => undefined))
     await p.screenshot({ path: `public/og/${id}.png` })
   }
