@@ -16,18 +16,10 @@ export function leerNumero(texto: string): number | null {
   return Number(`${entero.replace(/[.,]/g, '')}.${decimales || 0}`)
 }
 
-/** Las cifras son estimaciones: tres cifras significativas, más o menos. */
-export function redondo(n: number): number {
-  const a = Math.abs(n)
-  const paso = a < 2000 ? 10 : a < 20_000 ? 50 : 10 ** (Math.floor(Math.log10(a)) - 2)
-  return Math.round(n / paso) * paso
-}
-
 const miles = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-/** En Perú los miles van con coma. El espacio no permite cortar la línea. */
+/** Sin decimales y sin más redondeo. En Perú los miles van con coma. El espacio no permite cortar la línea. */
 export const dinero = (n: number, moneda: string) =>
   `${Math.round(n) < 0 ? '−' : ''}${simbolo(moneda)}\u00a0${miles.format(Math.abs(n))}`
-export const aprox = (n: number, moneda: string) => dinero(redondo(n), moneda)
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
 export const mesYAnio = (fecha: string) => `${MESES[Number(fecha.slice(5, 7)) - 1]} de ${fecha.slice(0, 4)}`

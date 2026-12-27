@@ -1,5 +1,5 @@
 import type { Lado } from './modelo.ts'
-import { aprox } from './numeros.ts'
+import { dinero } from './numeros.ts'
 
 const COLOR = ['bg-medio', 'bg-verde']
 
@@ -26,7 +26,7 @@ export function Gastos({ lados, moneda }: { lados: Lado[]; moneda: string }) {
             {f.valores.map((v, i) => (
               <dd key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:col-start-2">
                 <span className={`barra ${color(i)}`} style={{ width: `${(v / maximo) * 100}%` }} />
-                <span className="num min-w-22 text-right"><span className="sr-only">{lados[i]!.nombre}: </span>{aprox(v, moneda)}</span>
+                <span className="num min-w-22 text-right"><span className="sr-only">{lados[i]!.nombre}: </span>{dinero(v, moneda)}</span>
               </dd>
             ))}
           </div>
@@ -36,7 +36,7 @@ export function Gastos({ lados, moneda }: { lados: Lado[]; moneda: string }) {
           {lados.map((l, i) => (
             <dd key={i} className="flex flex-wrap justify-between gap-x-3 sm:col-start-2">
               <span className="first-letter:uppercase">{l.nombre}</span>
-              <span className="num">{aprox(l.total, moneda)}</span>
+              <span className="num">{dinero(l.total, moneda)}</span>
             </dd>
           ))}
         </div>

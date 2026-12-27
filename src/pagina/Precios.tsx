@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { alquilerEstimado, calcular, cambiar, GRUPOS, INICIAL, NETO_EJEMPLO, type Datos } from './modelo.ts'
-import { aprox, dinero, leerNumero } from './numeros.ts'
+import { dinero, leerNumero } from './numeros.ts'
 
 /** Diferencia de precio de cada grupo frente a Perú, en porcentaje. */
 export function diferencias(destino: string, d: Datos, hoy: string) {
@@ -55,7 +55,7 @@ export function Precios({ destino, nombre, pais, datos, hoy }: { destino: string
               {filas.map((x) => (
                 <tr key={x.renta} className={FILA}>
                   <th scope="row" className="num py-2.5 text-left font-normal">{dinero(x.renta, moneda)}</th>
-                  <td className={CELDA}>{aprox(x.igual, moneda)}{moneda !== 'PEN' && <span className="text-tenue"> ({aprox(x.soles, 'PEN')})</span>}</td>
+                  <td className={CELDA}>{dinero(x.igual, moneda)}{moneda !== 'PEN' && <span className="text-tenue"> ({dinero(x.soles, 'PEN')})</span>}</td>
                 </tr>
               ))}
             </tbody>
