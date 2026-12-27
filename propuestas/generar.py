@@ -1,4 +1,4 @@
-"""Escribe las cinco propuestas. Los trozos comunes van aquí; cada una pone su diseño."""
+"""Escribe la propuesta elegida a partir de su fuente."""
 from pathlib import Path
 B=Path(__file__).parent
 MON='''<fieldset class="monedas"><legend class="oculto">Moneda en la que se muestran los importes</legend>
@@ -27,12 +27,3 @@ def pagina(carpeta,titulo,css,html,js):
 <body>{html}<script src="../comun/nucleo.js"></script><script>{js}</script></body></html>
 ''',encoding='utf8',newline='\n')
 for f in sorted(B.glob('?-*/fuente.py')): exec(compile(f.read_text(encoding='utf8'),str(f),'exec'))
-D=[('a-pictogramas','Pictogramas','Cada figura vale una cantidad fija: se cuentan casas, buses y monedas. Lo que cambia entre ciudades se ve sin leer números.'),
-('b-mes','El mes','Un almanaque que muestra cuántos días de sueldo se lleva cada gasto y cuántos te quedan.'),
-('c-cartel','Cartel','Letras y colores de cartel chicha. Cuanto más pesa un gasto, más grande se escribe.'),
-('d-micro','Micro','El sueldo es un micro: su largo es lo que ganas y sus franjas, los gastos. Si no alcanza, sobresalen.'),
-('e-clara','Clara','La opción habitual: blanca, sobria y con barras.')]
-(B/'index.html').write_text('''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>me-mudo: propuestas de diseño</title><link rel="stylesheet" href="comun/base.css"><style>
-body{font:17px/1.5 system-ui,sans-serif;color:#1c1c1c;background:#fff;max-width:1240px;margin:auto;padding:36px 20px 60px}h1{font-size:32px;line-height:1.15}h2{font-size:24px}body>p{margin:8px 0 32px;max-width:65ch}
-ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:40px 32px}a{color:inherit;text-decoration:none;display:block}a:hover h2,a:focus-visible h2{text-decoration:underline}img{width:100%;height:auto;display:block;border:1px solid #bbb;margin-bottom:12px}
-</style></head><body><h1>Propuestas para la página principal</h1><p>Las cinco calculan con los datos reales. Ábrelas, cambia el sueldo o la ciudad y míralas también en una ventana estrecha.</p><ul>'''+''.join(f'<li><a href="{c}/index.html"><img src="comun/vistas/{c}.jpg" width="1440" height="900" alt="Vista de {n}"><h2>{c[0].upper()}. {n}</h2><p>{d}</p></a></li>' for c,n,d in D)+'</ul></body></html>\n',encoding='utf8',newline='\n')
